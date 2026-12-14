@@ -21,6 +21,7 @@ import {
 } from "../../content/ax/lessons";
 import { docs, siemens } from "../../content/ax/docs";
 import {
+  changeSealLogic,
   commands,
   execute,
   parseCommand,
@@ -144,6 +145,8 @@ function Workbench({ lesson, legacy }: { lesson: AxLesson; legacy: boolean }) {
     else {
       setLine(commands[suggestNext(run, command, actions)]);
       if (command === "tree" && !run.blocked) open("lock");
+      if (command === "test" && run.stages.at(-1)?.title === "Test")
+        open("tests");
       if (
         command === "addTimer" ||
         command === "align" ||
@@ -176,6 +179,21 @@ function Workbench({ lesson, legacy }: { lesson: AxLesson; legacy: boolean }) {
       </div>
       {(scenario === "pipeline" || scenario === "deployment") && (
         <Pipeline w={w} />
+      )}
+      {scenario === "pipeline" && (
+        <button
+          className="lab-button ax-defect"
+          role="switch"
+          aria-checked={w.chainedTransitions}
+          onClick={() => {
+            setWorkspace(changeSealLogic(w));
+            setHistory([]);
+            open("sealer");
+            setLine(w.immutable ? commands.make : commands.frozen);
+          }}
+        >
+          <span className="input-track" /> Inject chained transitions
+        </button>
       )}
       <div className="ax-grid">
         <ProjectView workspace={w} file={file} open={open} />
@@ -318,8 +336,8 @@ export function AxLab({ lesson, navigate }: Navigation & { lesson: AxLesson }) {
       </div>
       <p className="ax-disclaimer">
         Educational simulation with selected packages and explanatory
-        checkpoints. Commands never leave this browser. No real compilation,
-        tests or transfers occur.
+        checkpoints. Commands never leave this browser. No compiler, AxUnit
+        process or PLC is connected.
       </p>
     </div>
   );

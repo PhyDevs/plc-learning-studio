@@ -1,1 +1,86 @@
-# plc-learning-studio
+# PLC Learning Studio
+
+A frontend-only training environment for software engineers moving into PLC development and SIMATIC AX. Use an input sequence, a scan trace and a measurable output to explain each result. The application never connects to a controller, a shell, a registry or a Siemens test runtime.
+
+| Module | What to investigate |
+| --- | --- |
+| PLC Runtime Lab | Sample field inputs, step through a scan, inspect timers, compare task order and warm-start a controller model. |
+| SIMATIC AX Lab | Explore a project, inspect catalog constraints, repair a failed restore and follow a simulated build and deployment. |
+| Debugging Arena | Reproduce an incident, compare the original and trial traces, choose a cause and validate a controlled change. |
+| AxUnit Lab | Run cases separately and together, inject defects and identify which sequence or assertion exposes them. |
+
+For a first exercise, open **PLC Runtime Lab → Think in scan cycles**. Toggle the box sensor while paused. Compare the live switch with the watch, advance one scan and select the preceding scan in the timing diagram.
+
+## Local development
+
+Use Node.js 24 and npm. From the repository root, install the locked dependency tree and start Vite.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the URL Vite prints. The dashboard, sidebar and lesson picker navigate inside one document. The application stores theme and completed lesson IDs in browser localStorage under `plc-studio-v1`. A new origin or browser profile has separate progress. The store ignores corrupt records, duplicate IDs and unknown lessons. If access fails, the dashboard warns that changes will last only for the current page session. Inputs, terminal history, test selections and current simulations stay in memory.
+
+### Checks
+
+| Command | Scope |
+| --- | --- |
+| `npm run lint` | ESLint for TypeScript, React hooks and project configuration |
+| `npm run typecheck` | Strict TypeScript checks without emitting files |
+| `npm test` | Vitest engine, content and regression tests |
+| `npm run build` | Type checking and a production Vite build into `dist/` |
+| `npm run preview` | Serve the existing production bundle locally |
+| `npm run test:browser` | Playwright smoke tests against the built application |
+| `npm run check` | Local quality checks, build and browser tests in order |
+
+Install a Chromium browser before running the browser suite. On a Linux runner that also needs system libraries, use `npx playwright install --with-deps chromium`.
+
+```sh
+npx playwright install chromium
+npm run check
+```
+
+For an existing system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its absolute executable path. The suite starts its own preview server on port 4173 at `/plc-learning-studio/`. Stop any local preview using that port first. Rebuild before running `npm run test:browser` on its own to avoid testing stale output. Playwright retains traces of failures under `test-results/`. Use `npx playwright show-trace <path-to-trace.zip>` to inspect one.
+
+## Architecture
+
+- **Shell and progress** — `src/main.tsx` renders the dashboard and active workspace. `src/store.ts` owns Zustand persistence. `src/model.ts` defines shared contracts. `src/content/labs.ts` registers the four modules.
+- **Simulation** — `src/simulation/runtime.ts` supplies `createRuntime` and `runExample`. A program maps the sampled image and previous memory to new memory, ordered steps and any mid-scan field change. The runner records frames and advances the logical clock. `programs.ts`, `scan.ts` and `timer.ts` implement controller behavior. React owns playback scheduling.
+- **Project model** — `src/simulation/ax/workspace.ts` models a finite set of projects, commands and state transitions. `src/content/ax/` contains versioned references and generates project excerpts from that state.
+- **Investigations and testing** — `src/simulation/arena.ts` and `arenaAx.ts` evaluate trial changes against recorded cases. `src/simulation/axunit.ts` runs typed test plans. The example code in `src/content/axunit/` and the runner share the same call sequences and expected results. `src/simulation/stations.ts` defines the common station behaviors. `src/content/stations.ts` holds the corresponding ST excerpts.
+- **Presentation** — `src/ui/` contains module-specific React panels plus shared controls, code listings, watch tables and timing diagrams. Tailwind and theme variables in `src/style.css` provide shared styles.
+- **Tests** — keep deterministic Vitest tests beside their engines and user workflows in `e2e/*.pw.ts`. Browser tests exercise the production bundle without Siemens software or a PLC. They cover control behavior, navigation, progress, all incidents, injected defects and a phone viewport. Automated axe checks sample the dashboard and all four modules in both themes. They complement manual keyboard and screen reader checks.
+
+## Contributing a lesson
+
+1. Choose an existing module and an industrial failure, transition or tool decision. Name the expected behavior and the observation that distinguishes it from a plausible alternative. Keep a stable, globally unique lesson ID because saved progress depends on it.
+2. Add the concept, experiment and explanation to the appropriate content file. Define the starting state and the smallest reproducible input sequence. Specify what a learner should change and why the result may be surprising.
+3. For a runtime lesson, add the matching program in `src/simulation/programs.ts` and example in `src/content/runtime.ts`. Ensure every signal is present in the input image or frame values. Keep the read-only ST and executable TypeScript in step.
+4. For AX, check the exact package, command, field and release against a versioned Siemens topic. Record the link in the relevant documentation map. Model both a successful path and a stopped command, including what state survives. Keep unsupported commands outside the model.
+5. For an arena challenge, add the original, partial and corrected behavior, progressive hints and a diagnosis backed by trace evidence. Verify that only the working implementation passes every probe. Revealing the explanation must never mark the challenge solved.
+6. For an AxUnit exercise, generate the ST and test steps from the same plan. Derive expected values from the process requirement independently of the implementation. Include a defect, a case that detects it and a plausible case that misses it.
+7. Test the first invocation, exact boundary, next invocation, reset and relevant failure paths. Exercise the UI with a keyboard, in both themes and on a narrow screen. Run the full check before opening a pull request.
+
+## Model boundaries
+
+- **Scan timing.** One step samples the field, executes the predefined program and records the final outputs at the simulated scan boundary. The watch and timeline describe a completed sample. Field switches affect the next live sample. Selecting an older frame inspects history without rewinding controller memory. The latest 24 scans are retained. The trace is an educational process-image model. Physical I/O update points, direct peripheral access, process image partitions, bus delays, jitter and interrupts depend on hardware and configuration.
+- **Tasks and timers.** Tasks run to completion in a specified order. The slower example releases every fourth scan. There is no preemptive scheduler. Timers use the simulated timestamp at invocation with a fixed positive preset. A skipped invocation leaves the recorded instance unchanged. The next call compares the current clock with the stored start time. TON uses elapsed time ≥ preset. A TP edge on the expiry scan starts another pulse immediately. These are lab conventions. Compare the IEC-style examples with Siemens’ [System.Timer OnDelay example](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax-as/system-timer-lib/11.0.232/function-blocks/ondelay/example) before applying them to AX. The playback rate is independent of the configured scan duration. The model omits CPU-specific timer updates, time rollover and finite-width arithmetic.
+- **Initialization.** Reset starts a fresh model. Warm restart copies only the values marked retentive by the program. These exercises simplify startup, persistence and power-loss behavior. They cannot establish real restart guarantees.
+- **Structured Text.** Listings illustrate specific examples. The browser runs predefined TypeScript equivalents. It does not parse, compile or validate arbitrary IEC 61131-3 code. Passing a simulation cannot demonstrate machine safety, hardware compatibility or production readiness.
+- **SIMATIC AX.** The simulated terminal explains each stage in the lab’s own words. Catalogs and dependency graphs are small fixed snapshots. Authentication, registry resolution, real lock generation, PLC connectivity, compiler diagnostics and device transfers are outside the simulation. The 2510 comparison uses Apax Build. The 2610 examples use AX Make and `make.yml`. In the CI exercise an immutable restore and build precede three simulated sealing-station tests. Injecting chained transitions invalidates the build and results. The failing arrival case jumps directly to release on scan 2.
+- **AxUnit.** A simulated slot represents a scripted call. Real unit tests do not acquire a chosen scan time by making repeated calls. The dwell example supplies an explicit interval. The fixture exercise deliberately demonstrates state sharing. Mock readings are predefined substitutions. The stand-alone AxUnit CI exercise assumes a successful restore and build. It models the regression suite’s success or assertion failure only. Genuine execution requires an appropriate Siemens project, dependencies, tooling and test engine.
+
+## Documentation versions
+
+The main reference is the [S7 catalog 2610.2.0 package table](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax-as/s7-catalog/2610.2.0/simatic-ax-logic-control-engineering-s7-catalog/catalog-content). Use the in-lesson links for individual commands and language features.
+
+- [2510.3.0 catalog](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax/simatic-ax/2510.3.0) and [removal of Apax Build in 2610](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax/faq/2510/breaking-changes-in-simatic-ax-logic-control-engineering-release-2610/apax-build-cli-tool-build-removed)
+- [Apax 4.4.0 manifest](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax/apax/4.4.0/manifest-apax.yml-reference) and [AX Make 1.2.1 configuration](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax-as/make/1.2.1/st-compiler-contribution/configuring-make.yml/configuration-keys)
+- [AxUnit-ST 10.0.142 test layout](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax-as/axunit-docs/10.0.142/axunit-st/using-axunit-st/organizing-productive-code-and-tests), [mocking limitations](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax-as/axunit-docs/10.0.142/mocking-with-the-axunit-mocking-framework/limitations) and [exit codes](https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax-as/axunit-docs/10.0.142/exit-codes)
+
+## GitHub Pages
+
+In the repository settings, choose **Pages → Build and deployment → Source → GitHub Actions**. The workflow checks pushes, pull requests and manual runs on Node 24. It installs the locked dependencies, runs lint, type checking and Vitest, builds the frontend and runs Playwright in Chromium. Only a successful push or manual run on `main` can publish the checked `dist/` artifact. The deployment job uses the `github-pages` environment and receives the Pages and OIDC permissions.
+
+Vite uses a relative asset base so repository subpaths work without a custom domain or server rewrite. Verify the deployment URL in the Actions summary. If publishing is blocked, check Pages settings, environment protection rules and Actions permissions. No application secrets or backend are required. The GitHub workflow publishes only the learning application. It cannot deploy PLC software.

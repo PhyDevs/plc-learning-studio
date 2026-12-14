@@ -23,6 +23,10 @@ export function tickTimer(
   now: number,
   pt: number,
 ): Timer {
+  if (!Number.isSafeInteger(pt) || pt <= 0)
+    throw new RangeError("Expected a positive timer preset in ms");
+  if (!Number.isSafeInteger(now) || now < (prev.startedAt ?? 0))
+    throw new RangeError("Invalid timer sample time");
   const rising = input && !prev.input;
   let start = prev.startedAt;
   switch (kind) {

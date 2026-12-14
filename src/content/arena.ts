@@ -1,17 +1,12 @@
+import { stationCode } from "./stations";
 import { project } from "./ax/project";
 import { snapshot, type Run, type Workspace } from "../simulation/ax/workspace";
 import { docs, siemens } from "./ax/docs";
-import type { Lesson } from "../model";
-import type { Variant } from "../simulation/arena";
+import type { Challenge } from "../model";
+import type { Variant } from "../simulation/stations";
 
-export interface Investigation extends Lesson {
-  level: "Foundation" | "Intermediate" | "Advanced";
-  actual: string;
+export interface Investigation extends Challenge<Exclude<Variant, "incident">> {
   reference?: string;
-  hints: string[];
-  hypotheses: string[];
-  cause: number;
-  changes: Record<Exclude<Variant, "incident">, string>;
   code?: Record<Variant, string>;
 }
 
@@ -41,11 +36,7 @@ export const arena: Investigation[] = [
       repair: "Compute Feed from both conditions every scan",
       alternative: "Move the Tray copy outside the IF",
     },
-    code: {
-      incident: "IF Auto THEN\n    Feed := Tray;\nEND_IF;",
-      alternative: "Feed := Tray;",
-      repair: "Feed := Auto AND Tray;",
-    },
+    code: stationCode.feeder,
   },
   {
     id: "arena-order",
@@ -140,11 +131,7 @@ export const arena: Investigation[] = [
       alternative: "Drive Print from Beam for the entire detection",
       repair: "Delay the Last update until after the comparison",
     },
-    code: {
-      incident: "Last := Beam;\nPrint := Beam AND NOT Last;",
-      alternative: "Print := Beam;\nLast := Beam;",
-      repair: "Print := Beam AND NOT Last;\nLast := Beam;",
-    },
+    code: stationCode.printer,
   },
   {
     id: "arena-ton",
@@ -186,7 +173,7 @@ export const arena: Investigation[] = [
     title: "Two lanes, one extra count",
     level: "Intermediate",
     concept:
-      "Two lane photoeyes call rising-edge detectors. Hold one lane high with the other low. LastA and LastB log the samples passed at each call site.",
+      "Two lane photoeyes call rising-edge detectors. Hold one lane high with the other low. The watch shows the detector’s remembered level as Last, or LastA and LastB for independent instances.",
     scenario: "Each lane generates a hit only on its own rising edge.",
     actual:
       "A stationary carton on A produces a hit every scan when B is empty.",
@@ -199,7 +186,7 @@ export const arena: Investigation[] = [
     hints: [
       "Hold A high, then toggle only B.",
       "Follow the value each call sees as its previous sample.",
-      "Swapping the calls may move the defect to the other lane.",
+      "Reverse the calls and test simultaneous arrivals. Which lane now consumes the edge?",
     ],
     explanation:
       "A single R_TRIG stores one previous level. B overwrites the history A needs on its next call. Use a dedicated instance for each independent signal.",
@@ -221,7 +208,7 @@ export const arena: Investigation[] = [
     title: "The disappearing alarm",
     level: "Intermediate",
     concept:
-      "Two packing cells share a status beacon. Each owner must acknowledge its own fault. LatchedA and LatchedB show each owner’s storage at scan end.",
+      "Two packing cells share a status beacon. Each owner must acknowledge its own fault. Compare the writes in the timeline with the latch state at scan end.",
     scenario:
       "The beacon stays on until every fault is inactive and acknowledged by its own cell.",
     actual: "Acknowledging B clears an unacknowledged alarm from A.",
@@ -233,7 +220,7 @@ export const arena: Investigation[] = [
     cause: 1,
     hints: [
       "Pulse FaultA, clear it and step AckB.",
-      "Compare both latch readings after just one fault.",
+      "Follow the two writes to Alarm after just one fault.",
       "Consider which data must be private and which output should be shared.",
     ],
     explanation:
@@ -278,14 +265,7 @@ export const arena: Investigation[] = [
       repair: "Dispatch one CASE branch on entry state",
       alternative: "Require the box to leave before accepting Sealed",
     },
-    code: {
-      incident:
-        "IF State = 0 AND Box THEN State := 1; END_IF;\nIF State = 1 AND Sealed THEN State := 2; END_IF;\nIF State = 2 AND NOT Box THEN State := 0; END_IF;\nSeal := State = 1; Release := State = 2;",
-      alternative:
-        "IF State = 0 AND Box THEN State := 1; END_IF;\nIF State = 1 AND Sealed AND NOT Box THEN State := 2; END_IF;\nIF State = 2 AND NOT Box THEN State := 0; END_IF;\nSeal := State = 1; Release := State = 2;",
-      repair:
-        "CASE State OF\n  0: IF Box THEN State := 1; END_IF;\n  1: IF Sealed THEN State := 2; END_IF;\n  2: IF NOT Box THEN State := 0; END_IF;\nEND_CASE;\nSeal := State = 1; Release := State = 2;",
-    },
+    code: stationCode.sealer,
   },
   {
     id: "arena-priority",

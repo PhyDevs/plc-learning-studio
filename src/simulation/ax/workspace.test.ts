@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   commands,
+  changeSealLogic,
   execute,
   parseCommand,
   repair,
@@ -157,5 +158,46 @@ describe("building and commissioning", () => {
       tested: true,
       deployed: false,
     });
+  });
+});
+
+describe("AX project test stage", () => {
+  it("uses the displayed regression fixtures and invalidates results on a source edit", () => {
+    const locked = execute(
+      execute(start("pipeline"), "install").workspace,
+      "frozen",
+    ).workspace;
+    const good = execute(execute(locked, "make").workspace, "test");
+    expect(good.workspace.tested).toBe(true);
+    const files = project(good.workspace);
+    const tests = files.find((e) => e.id === "tests")!.text;
+    expect(tests.match(/\{TestFixture\}/g)).toHaveLength(3);
+    expect(tests).toContain("FeedbackAlreadyHigh");
+    expect(files.find((e) => e.id === "sealer")!.text).toContain("CASE State");
+    const changed = changeSealLogic(good.workspace);
+    expect(changed).toMatchObject({
+      built: false,
+      tested: false,
+      immutable: true,
+    });
+    expect(project(changed).find((e) => e.id === "tests")!.text).toBe(tests);
+    expect(project(changed).find((e) => e.id === "sealer")!.text).not.toContain(
+      "CASE State",
+    );
+    expect(execute(changed, "test").blocked).toBe(true);
+    const failed = execute(execute(changed, "make").workspace, "test");
+    expect(failed.blocked).toBe(true);
+    expect(failed.workspace.tested).toBe(false);
+    expect(failed.stages.at(-1)?.detail).toContain(
+      "FeedbackAlreadyHigh failed at scan 2. Expected State 1, observed 2",
+    );
+    const restored = execute(changeSealLogic(failed.workspace), "make");
+    expect(execute(restored.workspace, "test").workspace.tested).toBe(true);
+  });
+
+  it("cannot claim successful tests for a workspace that has no test fixture", () => {
+    const result = execute(start("deployment"), "test");
+    expect(result.blocked).toBe(true);
+    expect(result.workspace.tested).toBe(false);
   });
 });

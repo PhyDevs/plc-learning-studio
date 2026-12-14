@@ -68,6 +68,12 @@ export function createRuntime(program: Program): Simulation<Runtime, Command> {
     step(state, { duration, changes, restart = false }) {
       if (!Number.isSafeInteger(duration) || duration <= 0)
         throw new RangeError("Expected a positive cycle time in ms");
+      if (!Number.isSafeInteger(state.elapsed + duration))
+        throw new RangeError("Simulation clock exceeds integer precision");
+      for (const [name, level] of Object.entries(changes ?? {})) {
+        if (!Object.hasOwn(program.inputs, name) || typeof level !== "boolean")
+          throw new RangeError(`Invalid input ${name}`);
+      }
       // Warm start preserves only declared retentive values. The observation
       // clock and scan numbers continue across this event.
       let previous = state.memory;
@@ -87,7 +93,7 @@ export function createRuntime(program: Program): Simulation<Runtime, Command> {
         previous,
         firstScan: restart || cycle === 1,
       });
-      // Only the final values reach the output image. Record the input
+      // The model publishes the final buffered commands once per scan. Record the input
       // snapshot separately so later field changes cannot rewrite the trace.
       const frame: Frame = {
         cycle,

@@ -154,7 +154,6 @@
   display: inline-block;
   width: 2em;
   color: var(--muted);
-  opacity: 0.65;
   font-size: 12px;
   user-select: none;
 }
@@ -419,4 +418,10 @@
 }
 .ax-tree button svg {
   flex-shrink: 0;
+}
+.ax-lab .ax-defect {
+  margin-bottom: 12px;
+}
+.ax-lab .ax-defect[aria-checked="true"] .input-track {
+  background: var(--danger);
 }

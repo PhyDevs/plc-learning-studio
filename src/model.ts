@@ -14,9 +14,11 @@ export interface Simulation<State, Input> {
   initial(): State;
   step(state: Readonly<State>, input: Input): State;
 }
-export interface Challenge<State> {
-  id: string;
-  lessonId: string;
-  objective: string;
-  evaluate(state: Readonly<State>): { passed: boolean; feedback: string };
+export interface Challenge<Change extends string> extends Lesson {
+  level: "Foundation" | "Intermediate" | "Advanced";
+  actual: string;
+  hypotheses: string[];
+  cause: number;
+  hints: string[];
+  changes: Record<Change, string>;
 }

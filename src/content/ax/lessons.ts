@@ -211,9 +211,9 @@ export const axLessons: AxLesson[] = [
     concept:
       "A CI job checks out a revision, authenticates to registries and restores a locked dependency set. This checkout contains a stale lock. The lab assumes authentication and models one working copy.",
     scenario:
-      "Try the immutable install. Refresh the lock locally with apax install, then simulate CI again. Build and test the restored project.",
+      "Try the immutable install. Refresh the lock locally with apax install, then simulate CI again. Build and test the restored project. Inject chained transitions, rebuild and rerun the tests. Compare the failing scan with SealStation.st.",
     explanation:
-      "Immutable installation stops on a mismatch. Review and commit the regenerated lock before rerunning CI. The 2610 test workflow uses AX Make with a separately selected test engine. A library delivery pipeline can then sign and publish a package. PLC deployment is a separate decision.",
+      "Immutable installation stops on a mismatch. Review and commit the regenerated lock before rerunning CI. The 2610 test workflow uses AX Make with a separately selected test engine. The browser checks all three sealing cases, including feedback high on arrival. A library delivery pipeline can sign and publish packages. PLC deployment is a separate decision.",
     actions: ["frozen", "install", "make", "test"],
     sources: [
       ["Build job", "ci"],

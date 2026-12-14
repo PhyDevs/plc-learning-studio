@@ -36,7 +36,7 @@ export function ScanInspector({ id, code, variant, probe }: ScanProps) {
           </button>
         </div>
         <code className="ml-auto">
-          #{plc.cycle} · {plc.elapsed} ms
+          #{plc.cycle} · next at {plc.elapsed} ms
         </code>
       </div>
       <div className="inspectors">

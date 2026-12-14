@@ -98,6 +98,39 @@ describe("evidence in the recorded cases", () => {
     expect(fixed[5].values.Accept).toBe(false);
   });
 
+  it("tracks the single edge memory through both calls and separates it after repair", () => {
+    const shared = replay("arena-instance", "incident")[1];
+    expect(shared.values).toEqual({ Last: false, HitA: true, HitB: false });
+    expect(shared.steps).toEqual([
+      "A saw false, stored true",
+      "B saw true, stored false",
+    ]);
+    expect(replay("arena-instance", "alternative", 2).at(-1)!.values).toEqual({
+      Last: true,
+      HitA: false,
+      HitB: true,
+    });
+    expect(replay("arena-instance", "repair")[1].values).toEqual({
+      LastA: true,
+      LastB: false,
+      HitA: false,
+      HitB: false,
+    });
+  });
+  it("acknowledging the other cell can overwrite a shared alarm but cannot clear an independent latch", () => {
+    const shared = replay("arena-shared", "incident").at(-1)!;
+    expect(shared.steps).toEqual([
+      "A writes Alarm = true",
+      "B writes Alarm = false",
+      "Beacon = false",
+    ]);
+    expect(shared.values).toEqual({ Alarm: false, Beacon: false });
+    expect(replay("arena-shared", "repair").at(-1)!.values).toEqual({
+      LatchedA: true,
+      LatchedB: false,
+      Beacon: true,
+    });
+  });
   it("records the interleaving of independent task reads and writes", () => {
     expect(replay("arena-priority", "incident")[1].steps).toEqual([
       "Read false",

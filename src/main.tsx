@@ -32,7 +32,7 @@ import { UnitLab } from "./ui/axunit/UnitLab";
 const icons = [Cpu, TerminalSquare, Bug, FlaskConical];
 const colors = ["#27d3ed", "#ad90ff", "#ffae62", "#43dca2"];
 function App() {
-  const { light, completed, toggleTheme } = useProgress();
+  const { light, completed, toggleTheme, sessionOnly } = useProgress();
   const [index, setIndex] = useState(-1);
   const [open, setOpen] = useState(false);
   const lesson = lessons[index];
@@ -48,7 +48,32 @@ function App() {
       : unitLesson
         ? "AxUnit lessons"
         : "AX lessons";
+  const pickerChanged = useRef(false);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (pickerChanged.current)
+      section.current
+        ?.querySelector<HTMLSelectElement>(".lesson-picker select")
+        ?.focus({ preventScroll: true });
+    pickerChanged.current = false;
+  }, [index]);
   const currentLesson = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const dashboard = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) (currentLesson.current ?? dashboard.current)?.focus();
+    else if (wasOpen.current) menu.current?.focus({ preventScroll: true });
+    wasOpen.current = open;
+  }, [open]);
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 1050px)");
+    function close() {
+      setOpen(false);
+    }
+    mobile.addEventListener("change", close);
+    return () => mobile.removeEventListener("change", close);
+  }, []);
   useEffect(() => {
     currentLesson.current?.scrollIntoView({ block: "nearest" });
   }, [interactive, open]);
@@ -57,27 +82,48 @@ function App() {
   const percent = Math.round((count / lessons.length) * 100);
   const next = lessons.findIndex((l) => !completed.includes(l.id));
   function go(i: number) {
+    pickerChanged.current =
+      i !== index && !!document.activeElement?.matches(".lesson-picker select");
     setIndex(i);
     setOpen(false);
     window.scrollTo(0, 0);
   }
   return (
-    <div className={light ? "light" : ""}>
+    <div
+      className={light ? "light" : ""}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) setOpen(false);
+      }}
+    >
       {open && (
-        <button
+        <div
           className="overlay"
-          aria-label="Close navigation"
+          aria-hidden="true"
           onClick={() => setOpen(false)}
         />
       )}
       <aside
+        id="studio-navigation"
         className={`${open ? "show" : ""} ${interactive ? "lab-sidebar" : ""}`}
       >
         <div className="brand">
           <Activity size={33} />
           PLC Learning Studio
+          {open && (
+            <button
+              className="close-menu"
+              aria-label="Close navigation"
+              onClick={() => setOpen(false)}
+            >
+              <X />
+            </button>
+          )}
         </div>
-        <button className={!lesson ? "selected" : ""} onClick={() => go(-1)}>
+        <button
+          ref={dashboard}
+          className={!lesson ? "selected" : ""}
+          onClick={() => go(-1)}
+        >
           <LayoutDashboard />
           Dashboard
         </button>
@@ -119,20 +165,27 @@ function App() {
           <div className="flex justify-between font-medium">
             Overall progress <b>{percent}%</b>
           </div>
-          <progress max={lessons.length} value={count} />
+          <progress
+            aria-label="Overall progress"
+            max={lessons.length}
+            value={count}
+          />
           <p>
             {count} of {lessons.length} lessons complete
           </p>
         </div>
       </aside>
-      <main>
+      <main inert={open}>
         <header>
           <button
             className="menu"
+            ref={menu}
+            aria-controls="studio-navigation"
+            aria-expanded={open}
             aria-label="Toggle navigation"
             onClick={() => setOpen(!open)}
           >
-            {open ? <X /> : <PanelLeft />}
+            <PanelLeft />
           </button>
           Workspace <ChevronRight />
           <strong>{lab?.name ?? "Dashboard"}</strong>
@@ -144,7 +197,14 @@ function App() {
             {light ? <Moon /> : <Sun />}
           </button>
         </header>
+        {sessionOnly && (
+          <p role="status" className="storage-note">
+            Browser storage is unavailable. Changes to progress and theme will
+            be lost on reload.
+          </p>
+        )}
         <section
+          ref={section}
           key={index}
           className={interactive ? "lab-workspace" : undefined}
         >
@@ -217,7 +277,11 @@ function App() {
                       <div className="flex items-center gap-2 text-xs">
                         <BookOpen />
                         {n} / {l.lessons.length} complete
-                        <progress value={n} max={l.lessons.length} />
+                        <progress
+                          aria-label={l.name + " progress"}
+                          value={n}
+                          max={l.lessons.length}
+                        />
                       </div>
                     </button>
                   );

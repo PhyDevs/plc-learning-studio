@@ -108,8 +108,9 @@ export function Arena({ challenge: c, navigate }: Props) {
           )}
           <button
             className="lab-button"
-            disabled={!index}
-            aria-label="Previous challenge"
+            aria-label={
+              index ? "Previous challenge" : "Previous lesson in SIMATIC AX Lab"
+            }
             onClick={() => navigate(-1)}
           >
             <ChevronLeft />
@@ -282,9 +283,9 @@ export function Arena({ challenge: c, navigate }: Props) {
       </button>
       {solution && (
         <div ref={correction} className="lab-panel arena-solution">
-          <h4>Root cause</h4>
+          <h2 className="text-base mt-0">Root cause</h2>
           <p>{c.explanation}</p>
-          <h4>Corrected implementation</h4>
+          <h2 className="text-base mt-0">Corrected implementation</h2>
           <pre tabIndex={0}>
             {c.code?.repair ??
               projectExcerpt(verifyAx(c.id, "repair")[0].run.workspace)}

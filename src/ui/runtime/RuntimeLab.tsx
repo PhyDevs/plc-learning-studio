@@ -1,3 +1,5 @@
+import { docs, siemens } from "../../content/ax/docs";
+import { historyLimit } from "../../simulation/runtime";
 import { History } from "lucide-react";
 import { useController, Playback } from "./Playback";
 import { runtimeLessons, type RuntimeLesson } from "../../content/runtime";
@@ -48,7 +50,7 @@ export function RuntimeLab({ lesson, navigate }: LabProps) {
             {playing ? "Running" : example ? "Paused example" : "Paused"}
           </span>
           <code>
-            #{plc.cycle} · {plc.elapsed} ms elapsed
+            #{plc.cycle} · next at {plc.elapsed} ms
           </code>
         </div>
       </div>
@@ -69,13 +71,30 @@ export function RuntimeLab({ lesson, navigate }: LabProps) {
           Load example
         </button>
         <p>
-          Playback runs at 2 scans/s. Each trace column shows one scan. Inputs
-          affect the next live scan.
+          Playback runs at 2 scans/s. Inspect any of the last {historyLimit}{" "}
+          scans. Input changes and steps continue from the latest scan.
         </p>
       </div>
       <p className="runtime-foot">
-        Each read-only Structured Text example has a predefined TypeScript
-        simulation. No IEC compiler or controller connection is used.
+        These IEC-style Structured Text excerpts run as predefined TypeScript
+        models. No compiler or controller is connected.
+        {["ton", "tof", "tp"].includes(lesson.id) && (
+          <>
+            {" "}
+            Timer outputs update only on calls in this model. Siemens
+            System.Timer uses OnDelay, OffDelay and Pulse with signal and
+            duration.{" "}
+            <a
+              className="underline"
+              href={siemens + docs.timer}
+              target="_blank"
+              rel="noreferrer"
+            >
+              See the AX OnDelay example
+            </a>
+            .
+          </>
+        )}
       </p>
     </div>
   );

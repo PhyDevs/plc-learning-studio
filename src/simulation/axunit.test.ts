@@ -16,6 +16,14 @@ describe.each(unitLessons)("$title", (lesson) => {
       const run = runTests(suite);
       expect(run).toEqual(runTests(suite));
       expect(run.results).toHaveLength(3);
+      // The boundary exercise uses three invocations of one parameterized function.
+      if (suite.id !== "unit-boundary") {
+        const names = run.results.map((r) => r.name);
+        expect(names).toEqual([...names].sort());
+      }
+      expect(testSource(suite).match(/\{Test(?:\(|\})/g)).toHaveLength(
+        suite.tests.length,
+      );
       for (const [index, result] of run.results.entries()) {
         const test = suite.tests[index];
         const code = testSource(suite, test);
@@ -107,11 +115,13 @@ it("demonstrates the suite-only failure of a fixture-scoped reset", () => {
 });
 
 it("detects a strict dwell comparator only when a scan lands on the preset", () => {
-  const exact = runTests(planSuite("unit-dwell", 10, true)).results[0];
+  const exact = runTests(planSuite("unit-dwell", 10, true), "FirstDueSample")
+    .results[0];
   expect(exact.frames.map((f) => f.at)).toEqual([0, 10, 20, 30]);
   expect(exact.frames.at(-1)?.values.Accepted).toBe(false);
   expect(exact.failure).toBe(3);
-  const missed = runTests(planSuite("unit-dwell", 20, true)).results[0];
+  const missed = runTests(planSuite("unit-dwell", 20, true), "FirstDueSample")
+    .results[0];
   expect(missed.frames.map((f) => f.values.Elapsed)).toEqual([0, 20, 40]);
   expect(missed.failure).toBeUndefined();
   const gap = runTests(planSuite("unit-dwell", 10, false)).results[2];
@@ -131,7 +141,7 @@ it("scopes scale replacements to individual methods", () => {
 });
 
 it("distinguishes identical final field images reached through different histories", () => {
-  const [, manual, switchMode] = runTests(
+  const [, switchMode, manual] = runTests(
     planSuite("unit-regression", 3, true),
   ).results;
   expect(manual.frames.at(-1)?.inputs).toEqual(
@@ -146,6 +156,9 @@ it("models a completed CI job only for a full regression run", () => {
   const suite = planSuite("unit-ci", 2, true);
   expect(runTests(suite, "NormalTransfer").exitCode).toBeUndefined();
   expect(runTests(suite).exitCode).toBe(255);
-  expect(runTests(suite).results[2].frames.at(-1)?.values.State).toBe(2);
+  expect(
+    runTests(suite, "FeedbackAlreadyHigh").results[0].frames.at(-1)?.values
+      .State,
+  ).toBe(2);
   expect(runTests(planSuite("unit-ci", 2, false)).exitCode).toBe(0);
 });

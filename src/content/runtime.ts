@@ -41,7 +41,7 @@ export const runtimeLessons: RuntimeLesson[] = [
     id: "scan",
     title: "Think in scan cycles",
     concept:
-      "A conveyor controller samples its inputs, runs the program, then publishes the output image. Each step represents one complete scan.",
+      "Our conveyor model samples its inputs, runs the program, then publishes the buffered output commands. Each step represents one complete scan.",
     scenario:
       "Pause with Enabled on. Toggle BoxPresent and compare the switch to its watch value. Step once to see the belt command change.",
     explanation:
@@ -82,11 +82,11 @@ Late := Photoeye;`,
     id: "order",
     title: "Execution order",
     concept:
-      "Assignments take effect immediately in program memory. Only the last value of the feeder command reaches the output image.",
+      "Assignments take effect immediately in program memory. Later statements see each write. This lab publishes the final feeder command once per scan.",
     scenario:
       "Set Request and Inhibit on together. Step, inspect FirstWrite, then clear Inhibit and step again.",
     explanation:
-      "FirstWrite copies Feed before the override runs. When Inhibit is true, the later assignment wins. The intermediate true value never pulses the physical output.",
+      "FirstWrite copies Feed before the override runs. When Inhibit is true, the later assignment wins. With buffered outputs and no direct I/O or interrupts in this model, the intermediate true value never reaches the feeder.",
     st: `Feed := Request;
 FirstWrite := Feed;
 IF Inhibit THEN
@@ -167,7 +167,7 @@ B(Beam := BeamB);`,
     id: "ton",
     title: "TON · On-delay timer",
     concept:
-      "Qualify a stable part signal before inspection. TON sets Q at the first call where the input has stayed high for at least the preset time (PT). ET shows elapsed milliseconds.",
+      "Qualify a stable part signal before inspection. While sampled high, the lab TON sets Q at the first call where elapsed time (ET) reaches or exceeds the fixed preset (PT). Both are shown in milliseconds.",
     scenario:
       "Reset, select 15 ms, turn Signal on and step four times. Compare ET and Q at 30 and 45 ms. Interrupt the signal and try again.",
     explanation:
@@ -184,7 +184,7 @@ B(Beam := BeamB);`,
     scenario:
       "Step once with Signal high, then turn it off. Step three times, turn it on again and step. Inspect Delay.ET.",
     explanation:
-      "The first low sample starts timing, not the last high one. A new high before expiry cancels the pending switch-off and clears ET. Starting with a low input alone never energizes Q.",
+      "Timing starts at the first low sample after a high. A new high before expiry cancels the pending switch-off and clears ET. Starting with a low input alone never energizes Q.",
     st: timerST("TOF"),
     signals: timerSignals,
     example: timerExample,
@@ -197,7 +197,7 @@ B(Beam := BeamB);`,
     scenario:
       "Reset at 10 ms. Step high, low, then high again. Continue stepping past 40 ms while holding Signal high.",
     explanation:
-      "A new edge during the active pulse cannot extend it. Q drops at the first call at or beyond 40 ms even if Signal stays high. A fresh rising edge at or after expiry can start another pulse.",
+      "An edge before expiry cannot extend the pulse. With Signal held high, Q drops on the first call at or beyond 40 ms. In this model a rising edge on that call immediately starts a new pulse, so Q can stay high across the boundary.",
     st: timerST("TP"),
     signals: timerSignals,
     example: example({
@@ -309,7 +309,7 @@ Ready := State = 2;`,
     id: "startup",
     title: "Startup and retained variables",
     concept:
-      "A station counts active scans. Total is retained across a warm restart. Session and AtStart are ordinary instance data. FirstScan is supplied by the runtime.",
+      "A station counts active scans. Total is retained across a warm restart. Session and AtStart are ordinary instance data. The lab supplies FirstScan on the first call after initialization or a warm restart.",
     scenario:
       "Accumulate running scans, switch Running off, then press Warm restart. It executes the first scan immediately. Compare Session, Total and AtStart. Reset clears everything.",
     explanation:

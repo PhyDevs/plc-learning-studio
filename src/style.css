@@ -26,8 +26,7 @@ aside {
 }
 aside,
 header,
-.card,
-article {
+.card {
   background: var(--panel);
   border: 1px solid var(--line);
 }
@@ -53,11 +52,8 @@ header,
   align-items: center;
   gap: 11px;
 }
-button,
-summary {
-  cursor: pointer;
-}
 button {
+  cursor: pointer;
   color: var(--muted);
   transition: 0.16s;
 }
@@ -82,8 +78,7 @@ header svg {
 }
 .brand svg,
 b,
-.selected,
-article small {
+.selected {
   color: var(--accent);
 }
 aside button {
@@ -246,21 +241,10 @@ h4 {
   width: 34%;
   margin: 0 0 0 auto;
 }
-article {
-  border-radius: 12px;
-  margin: 22px 0;
-  padding: 5%;
-  font-size: 17px;
-  line-height: 1.75;
-}
-details {
-  margin-top: 24px;
-  padding: 18px;
-  background: var(--bg);
-  border-radius: 8px;
-}
-summary {
-  color: var(--accent);
+.storage-note {
+  padding: 10px 5%;
+  background: var(--panel);
+  font-size: 14px;
 }
 .menu {
   display: none;
@@ -271,6 +255,14 @@ summary {
   }
   aside.show {
     display: flex;
+  }
+  aside.show .brand {
+    gap: 7px;
+    font-size: 15px;
+  }
+  aside .close-menu {
+    margin-left: auto;
+    padding: 6px;
   }
   .overlay {
     position: fixed;

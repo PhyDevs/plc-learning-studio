@@ -1,5 +1,5 @@
 import type { Invocation, Suite, TestCase } from "../../simulation/axunit";
-import { arena } from "../arena";
+import { stationCode } from "../stations";
 
 export function literal(value: boolean | number) {
   return String(value).toUpperCase();
@@ -7,11 +7,6 @@ export function literal(value: boolean | number) {
 
 function indent(text: string, spaces = 2) {
   return text.replace(/^(?=.)/gm, " ".repeat(spaces));
-}
-
-// Reuse the same controller excerpts as the programs shared with the arena.
-function arenaCode(id: string, variant: "incident" | "alternative" | "repair") {
-  return arena.find((item) => item.id === id)!.code![variant];
 }
 
 const blocks = {
@@ -47,7 +42,7 @@ END_FUNCTION`;
   VAR_OUTPUT Print : BOOL; END_VAR
   VAR Last : BOOL; END_VAR
 
-${indent(arenaCode("arena-edge", defect ? "alternative" : "repair"))}
+${indent(stationCode.printer[defect ? "alternative" : "repair"])}
 END_FUNCTION_BLOCK`;
       case "unit-fixture":
         return `FUNCTION_BLOCK PUBLIC ${blocks[id]}
@@ -87,7 +82,7 @@ END_FUNCTION_BLOCK`;
   VAR_INPUT Auto, Tray : BOOL; END_VAR
   VAR_OUTPUT Feed : BOOL; END_VAR
 
-${indent(arenaCode("arena-feed", defect ? "incident" : "repair"))}
+${indent(stationCode.feeder[defect ? "incident" : "repair"])}
 END_FUNCTION_BLOCK`;
       case "unit-ci":
         return `FUNCTION_BLOCK PUBLIC ${blocks[id]}
@@ -97,7 +92,7 @@ END_FUNCTION_BLOCK`;
     Seal, Release : BOOL;
   END_VAR
 
-${indent(arenaCode("arena-state", defect ? "incident" : "repair"))}
+${indent(stationCode.sealer[defect ? "incident" : "repair"])}
 END_FUNCTION_BLOCK`;
     }
   };
@@ -189,12 +184,19 @@ ${indent(method(suite, test))}
 END_CLASS`;
 }
 
-export function testSource(suite: Suite, test: TestCase) {
+export function testSource(suite: Suite, test?: TestCase) {
+  // The parameterized function and shared fixture each declare all cases
+  // in one body. Other exercises use one independent fixture per case.
+  const tests = test
+    ? [test]
+    : suite.id === "unit-boundary" || suite.id === "unit-fixture"
+      ? suite.tests.slice(0, 1)
+      : suite.tests;
   return `NAMESPACE PackingTests
   USING Packing;
   USING AxUnit.Assert;
 ${suite.id === "unit-mock" ? "  USING AxUnit.Mocking;\n" : ""}
-${indent(testBody(suite, test))}
+${indent(tests.map((t) => testBody(suite, t)).join("\n\n"))}
 END_NAMESPACE`;
 }
 

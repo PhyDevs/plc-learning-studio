@@ -1,24 +1,6 @@
-import type { Simulation } from "../model";
-
 export function detectEdges(previous: boolean, sample: boolean) {
   return { rising: sample && !previous, falling: !sample && previous };
 }
-
-// Simplified cyclic task with one input sample per scan.
-export interface Scan {
-  cycle: number;
-  previous: boolean;
-  rising: boolean;
-  falling: boolean;
-}
-export const edgeDetector: Simulation<Scan, boolean> = {
-  initial: () => ({ cycle: 0, previous: false, rising: false, falling: false }),
-  step: ({ cycle, previous }, sample) => ({
-    cycle: cycle + 1,
-    previous: sample,
-    ...detectEdges(previous, sample),
-  }),
-};
 
 // Both tasks have been released. Each runs to completion in priority order.
 // Capture the actual read separately from the value left after both tasks.

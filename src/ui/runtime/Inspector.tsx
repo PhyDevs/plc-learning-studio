@@ -87,7 +87,7 @@ export function Editor({
       <div className="field-bar">
         <strong>
           <SlidersHorizontal />
-          Inputs
+          Live inputs
         </strong>
         {Object.entries(field).map(([key, on]) => (
           <button

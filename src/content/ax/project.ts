@@ -1,5 +1,7 @@
+import { implementation, testSource } from "../axunit/source";
 import {
   outputPath,
+  pipelineSuite,
   snapshot,
   timerRequest,
   type Workspace,
@@ -10,6 +12,8 @@ export type FileId =
   | "make"
   | "source"
   | "station"
+  | "sealer"
+  | "tests"
   | "device"
   | "lock"
   | "installed"
@@ -111,6 +115,23 @@ END_NAMESPACE`,
         note: `Template invocation from Siemens’ getting-started guide. Template user ${w.issue === "user" ? "still needs preparation" : "prepared in this scenario"}. No live device.`,
       },
     );
+  if (w.scenario === "pipeline") {
+    const suite = pipelineSuite(w);
+    entries.push(
+      {
+        id: "sealer",
+        path: "src/SealStation.st",
+        text: implementation(suite),
+        note: "The station must spend a scan in seal (1) before release (2). The controller model follows this listing.",
+      },
+      {
+        id: "tests",
+        path: "test/SealStationTests.st",
+        text: testSource(suite),
+        note: "These fixtures exercise the station model. The same calls and expected results are available in the AxUnit Lab CI exercise.",
+      },
+    );
+  }
   if (w.lock !== "absent")
     entries.push({
       id: "lock",

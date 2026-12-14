@@ -3,7 +3,8 @@ import { runExample } from "./runtime";
 import { idleTimer, tickTimer } from "./timer";
 import { detectEdges, exchangeStatus } from "./scan";
 
-export type Variant = "incident" | "alternative" | "repair";
+import { stations, type Variant } from "./stations";
+export type { Variant } from "./stations";
 export interface Check {
   name: string;
   passed: boolean;
@@ -36,24 +37,7 @@ function probe(
 }
 export const incidents: Record<string, Incident> = {
   "arena-feed": {
-    program: (v) => ({
-      inputs: { Auto: true, Tray: false },
-      initial: { Feed: false },
-      outputs: ["Feed"],
-      execute({ inputs: { Auto, Tray }, previous }) {
-        let Feed = Boolean(previous.values.Feed);
-        let step = "No write";
-        if (v === "repair") {
-          Feed = Auto && Tray;
-          step = "Assign both conditions";
-        } else if (v === "alternative" || Auto) {
-          Feed = Tray;
-          step = "Copy sensor";
-        }
-        return { values: { Feed }, steps: [step, "Feed = " + Feed] };
-      },
-    }),
-    signals: ["Auto", "Tray", "Feed"],
+    ...stations.feeder,
     probes: [
       probe(
         "Leave auto with a tray",
@@ -155,28 +139,7 @@ export const incidents: Record<string, Incident> = {
     ],
   },
   "arena-edge": {
-    program: (v) => ({
-      inputs: { Beam: false },
-      initial: { Last: false, Print: false },
-      outputs: ["Print"],
-      execute({ inputs: { Beam }, previous }) {
-        const last = v === "incident" ? Beam : Boolean(previous.values.Last);
-        const Print =
-          v === "alternative" ? Beam : detectEdges(last, Beam).rising;
-        const store = "Last = " + Beam;
-        const evaluate =
-          v === "alternative" ? "Copy Beam" : "Compare with " + last;
-        const write = "Print = " + Print;
-        return {
-          values: { Last: Beam, Print },
-          steps:
-            v === "incident"
-              ? [store, evaluate, write]
-              : [evaluate, write, store],
-        };
-      },
-    }),
-    signals: ["Beam", "Print", "Last"],
+    ...stations.printer,
     probes: [
       probe("Leading edge", [{}, { Beam: true }], { Print: true }),
       probe("Held carton", [{ Beam: true }, {}], { Print: false }),
@@ -230,25 +193,36 @@ export const incidents: Record<string, Incident> = {
     ],
   },
   "arena-instance": {
-    program: (v) => ({
-      inputs: { A: false, B: false },
-      initial: { LastA: false, LastB: false, HitA: false, HitB: false },
-      outputs: ["HitA", "HitB"],
-      execute({ inputs: { A, B }, previous: { values: m } }) {
-        const shared = v !== "repair";
-        const reverse = v === "alternative";
-        const a = shared ? (reverse ? B : Boolean(m.LastB)) : Boolean(m.LastA);
-        const b = shared ? (reverse ? Boolean(m.LastA) : A) : Boolean(m.LastB);
-        const HitA = detectEdges(a, A).rising,
-          HitB = detectEdges(b, B).rising;
-        return {
-          values: { LastA: A, LastB: B, HitA, HitB },
-          steps: reverse
-            ? ["B saw " + b, "A saw " + a]
-            : ["A saw " + a, "B saw " + b],
-        };
-      },
-    }),
+    program: (v) => {
+      const separate = v === "repair";
+      const initial: Values = separate
+        ? { LastA: false, LastB: false, HitA: false, HitB: false }
+        : { Last: false, HitA: false, HitB: false };
+      return {
+        inputs: { A: false, B: false },
+        initial,
+        outputs: ["HitA", "HitB"],
+        execute({ inputs, previous }) {
+          const values = { ...previous.values };
+          const steps: string[] = [];
+          function call(lane: "A" | "B") {
+            const key = separate ? "Last" + lane : "Last";
+            const last = Boolean(values[key]);
+            values["Hit" + lane] = detectEdges(last, inputs[lane]).rising;
+            values[key] = inputs[lane];
+            steps.push(`${lane} saw ${last}, stored ${inputs[lane]}`);
+          }
+          if (v === "alternative") {
+            call("B");
+            call("A");
+          } else {
+            call("A");
+            call("B");
+          }
+          return { values, steps };
+        },
+      };
+    },
     signals: ["A", "B", "HitA", "HitB"],
     probes: [
       probe("A held, B idle", [{ A: true }, {}, {}], {
@@ -270,34 +244,40 @@ export const incidents: Record<string, Incident> = {
     ],
   },
   "arena-shared": {
-    program: (v) => ({
-      inputs: { FaultA: false, FaultB: false, AckA: false, AckB: false },
-      initial: { LatchedA: false, LatchedB: false, Beacon: false },
-      outputs: ["Beacon"],
-      execute({ inputs: i, previous: { values: m } }) {
-        let LatchedA = i.FaultA || (Boolean(m.LatchedA) && !i.AckA);
-        let LatchedB = i.FaultB || (Boolean(m.LatchedB) && !i.AckB);
-        if (v === "incident") LatchedB = i.FaultB || (LatchedA && !i.AckB);
-        if (v === "alternative") LatchedA = i.FaultA || (LatchedB && !i.AckA);
-        const Beacon =
-          v === "incident"
-            ? LatchedB
-            : v === "alternative"
-              ? LatchedA
-              : LatchedA || LatchedB;
-        const writes = ["A writes " + LatchedA, "B writes " + LatchedB];
-        if (v === "alternative") writes.reverse();
-        // A shared flag has one value at scan end, visible to both callers.
-        if (v !== "repair") {
-          LatchedA = Beacon;
-          LatchedB = Beacon;
-        }
-        return {
-          values: { LatchedA, LatchedB, Beacon },
-          steps: [...writes, "Beacon = " + Beacon],
-        };
-      },
-    }),
+    program: (v) => {
+      const separate = v === "repair";
+      const initial: Values = separate
+        ? { LatchedA: false, LatchedB: false, Beacon: false }
+        : { Alarm: false, Beacon: false };
+      return {
+        inputs: { FaultA: false, FaultB: false, AckA: false, AckB: false },
+        initial,
+        outputs: ["Beacon"],
+        execute({ inputs, previous }) {
+          const values = { ...previous.values };
+          const steps: string[] = [];
+          function update(cell: "A" | "B") {
+            const key = separate ? "Latched" + cell : "Alarm";
+            values[key] =
+              inputs["Fault" + cell] ||
+              (Boolean(values[key]) && !inputs["Ack" + cell]);
+            steps.push(`${cell} writes ${key} = ${values[key]}`);
+          }
+          if (v === "alternative") {
+            update("B");
+            update("A");
+          } else {
+            update("A");
+            update("B");
+          }
+          values.Beacon = separate
+            ? values.LatchedA || values.LatchedB
+            : values.Alarm;
+          steps.push("Beacon = " + values.Beacon);
+          return { values, steps };
+        },
+      };
+    },
     signals: ["FaultA", "FaultB", "AckA", "AckB", "Beacon"],
     probes: [
       probe(
@@ -327,37 +307,7 @@ export const incidents: Record<string, Incident> = {
     ],
   },
   "arena-state": {
-    program: (v) => ({
-      inputs: { Box: false, Sealed: false },
-      initial: { State: 0, Seal: false, Release: false },
-      outputs: ["Seal", "Release"],
-      execute({ inputs: { Box, Sealed }, previous }) {
-        const before = Number(previous.values.State);
-        let State = before;
-        const steps = ["Enter " + before];
-        if (State === 0 && Box) {
-          State = 1;
-          steps.push("Start seal");
-        }
-        if (
-          (v === "repair" ? before : State) === 1 &&
-          Sealed &&
-          (v !== "alternative" || !Box)
-        ) {
-          State = 2;
-          steps.push("Release");
-        }
-        if ((v === "repair" ? before : State) === 2 && !Box) {
-          State = 0;
-          steps.push("Idle");
-        }
-        return {
-          values: { State, Seal: State === 1, Release: State === 2 },
-          steps,
-        };
-      },
-    }),
-    signals: ["Box", "Sealed", "State", "Seal", "Release"],
+    ...stations.sealer,
     probes: [
       probe("Feedback high at arrival", [{}, { Box: true, Sealed: true }], {
         State: 1,

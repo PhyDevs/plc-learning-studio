@@ -1,5 +1,5 @@
 import type { Lesson } from "../../model";
-import type { SuiteId } from "../../simulation/axunit";
+import { suiteParameters, type SuiteId } from "../../simulation/axunit";
 import type { unitDocs } from "./docs";
 
 export interface UnitLesson extends Lesson {
@@ -24,7 +24,7 @@ export const unitLessons: UnitLesson[] = [
     explanation:
       "A single high sample cannot distinguish an edge from a level. The second high sample can. Creating a fresh block for every call would also lose the previous beam level.",
     control: "Extra high scans",
-    options: [1, 2, 3, 4],
+    options: suiteParameters["unit"],
     initial: 1,
     fault: "Copy the beam level",
     failure:
@@ -49,7 +49,7 @@ export const unitLessons: UnitLesson[] = [
     explanation:
       "A low and a high sample can both pass with the wrong comparator. An equality case protects the transition itself. The expected flag comes from the process requirement.",
     control: "Fill limit (mm)",
-    options: [50, 100, 150, 200],
+    options: suiteParameters["unit-boundary"],
     initial: 100,
     fault: "Use > instead of >=",
     failure:
@@ -73,7 +73,7 @@ export const unitLessons: UnitLesson[] = [
     explanation:
       "AxUnit-ST orders tests by fully qualified name. A shared fixture member can carry state between methods. The reset belongs in {TestSetup}, even when one-off setup makes a single case pass.",
     control: "Parts in batch",
-    options: [1, 2, 3, 4],
+    options: suiteParameters["unit-fixture"],
     initial: 3,
     fault: "Reset once per fixture",
     failure:
@@ -97,7 +97,7 @@ export const unitLessons: UnitLesson[] = [
     explanation:
       "At 10 ms a sample lands exactly on 30 ms. At 20 ms the first qualifying sample arrives at 40 ms, where both comparisons agree. Passing at one cadence leaves a boundary untested.",
     control: "Scan interval (ms)",
-    options: [5, 10, 15, 20, 25],
+    options: suiteParameters["unit-dwell"],
     initial: 10,
     fault: "Reject equality at 30 ms",
     failure:
@@ -120,7 +120,7 @@ export const unitLessons: UnitLesson[] = [
     explanation:
       "A and B install independent replacements. C has no mock and reads the nominal 100 g. It catches an inclusive rejection rule that the off-limit samples miss. The browser substitutes a predefined value.",
     control: "Mass offset (g)",
-    options: [1, 5, 10, 25],
+    options: suiteParameters["unit-mock"],
     initial: 5,
     fault: "Reject nominal weight",
     failure:
@@ -144,7 +144,7 @@ export const unitLessons: UnitLesson[] = [
     explanation:
       "A cold manual start never sets Feed. Switching out of automatic mode exercises a different history with identical final inputs. Preserve this minimal counterexample alongside normal-operation checks.",
     control: "Automatic scans",
-    options: [1, 2, 3, 4],
+    options: suiteParameters["unit-regression"],
     initial: 2,
     fault: "Skip the manual write",
     failure:
@@ -167,7 +167,7 @@ export const unitLessons: UnitLesson[] = [
     explanation:
       "Separate IF statements can read a state just written earlier in the same scan. A single CASE evaluates the entry state once. The normal case misses the shortcut that the recorded arrival exposes.",
     control: "Seal scans",
-    options: [1, 2, 3, 4],
+    options: suiteParameters["unit-ci"],
     initial: 2,
     fault: "Allow chained transitions",
     failure:

@@ -1,15 +1,27 @@
 import { expect, test } from "vitest";
-import { edgeDetector } from "./simulation/scan";
+import { programs } from "./simulation/programs";
+import { runExample } from "./simulation/runtime";
 import { labs, lessons } from "./content/labs";
 test("a held input produces one pulse until the next rising edge", () => {
-  let state = edgeDetector.initial();
-  expect(
-    [false, true, true, false, true].map((sample) => {
-      state = edgeDetector.step(state, sample);
-      return state.rising;
-    }),
-  ).toEqual([false, true, false, false, true]);
-  expect(state.cycle).toBe(5);
+  const commands = [false, true, true, false, true].map((Beam) => ({
+    duration: 10,
+    changes: { Beam },
+  }));
+  const { history } = runExample(programs.edges, commands);
+  expect(history.map((f) => f.values.Rising)).toEqual([
+    false,
+    true,
+    false,
+    false,
+    true,
+  ]);
+  expect(history.map((f) => f.values.Falling)).toEqual([
+    false,
+    false,
+    false,
+    true,
+    false,
+  ]);
 });
 test("all four modules have lessons with unique storage keys", () => {
   expect(labs).toHaveLength(4);

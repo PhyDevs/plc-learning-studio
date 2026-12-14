@@ -1,4 +1,4 @@
-import { incidents } from "./arena";
+import { stations } from "./stations";
 import {
   createRuntime,
   type Frame,
@@ -9,14 +9,18 @@ import {
 
 // One scripted call is one observation in the existing scan engine. No ST is
 // parsed. Expectations are specified independently of the program under test.
-export type SuiteId =
-  | "unit"
-  | "unit-boundary"
-  | "unit-fixture"
-  | "unit-dwell"
-  | "unit-mock"
-  | "unit-regression"
-  | "unit-ci";
+// Bound generated sequences to the supported examples and the trace window.
+const counts = [1, 2, 3, 4];
+export const suiteParameters = {
+  unit: counts,
+  "unit-boundary": [50, 100, 150, 200],
+  "unit-fixture": counts,
+  "unit-dwell": [5, 10, 15, 20, 25],
+  "unit-mock": [1, 5, 10, 25],
+  "unit-regression": counts,
+  "unit-ci": counts,
+};
+export type SuiteId = keyof typeof suiteParameters;
 
 export interface Invocation {
   inputs: Inputs;
@@ -50,13 +54,15 @@ export function planSuite(
   parameter: number,
   defect: boolean,
 ): Suite {
+  if (!suiteParameters[id].includes(parameter))
+    throw new RangeError(`Unsupported parameter for ${id}`);
   const base = { id, parameter, defect, period: 10 };
   switch (id) {
     case "unit": {
       const idle = { inputs: { Beam: false }, expected: false };
       const rise = { inputs: { Beam: true }, expected: true };
       const high = { inputs: { Beam: true }, expected: false };
-      const edge = incidents["arena-edge"];
+      const edge = stations.printer;
       return {
         ...base,
         output: "Print",
@@ -181,8 +187,8 @@ export function planSuite(
           },
         }),
         tests: [
-          { name: "FirstDueSample", calls: present },
           { name: "BeforePreset", calls: present.slice(0, -1) },
+          { name: "FirstDueSample", calls: present },
           {
             name: "InterruptedDwell",
             calls: [
@@ -234,7 +240,7 @@ export function planSuite(
       };
     }
     case "unit-regression": {
-      const feed = incidents["arena-feed"];
+      const feed = stations.feeder;
       const running = repeat(parameter, {
         inputs: { Auto: true, Tray: true },
         expected: true,
@@ -247,13 +253,13 @@ export function planSuite(
         program: () => feed.program(defect ? "incident" : "repair"),
         tests: [
           { name: "AutomaticFeed", calls: running },
-          { name: "ManualStart", calls: [manual] },
           { name: "LeaveAutoOccupied", calls: [...running, manual] },
+          { name: "ManualStart", calls: [manual] },
         ],
       };
     }
     case "unit-ci": {
-      const line = incidents["arena-state"];
+      const line = stations.sealer;
       const arrive = { inputs: { Box: true, Sealed: false }, expected: 1 };
       const ready = { inputs: { Box: true, Sealed: true }, expected: 2 };
       const idle = { inputs: { Box: false, Sealed: false }, expected: 0 };
@@ -264,14 +270,14 @@ export function planSuite(
         program: () => line.program(defect ? "incident" : "repair"),
         tests: [
           {
+            name: "FeedbackAlreadyHigh",
+            calls: [idle, { ...ready, expected: 1 }, ready],
+          },
+          {
             name: "NormalTransfer",
             calls: [...repeat(parameter, arrive), ready, idle],
           },
           { name: "StationIdle", calls: repeat(parameter, idle) },
-          {
-            name: "FeedbackAlreadyHigh",
-            calls: [idle, { ...ready, expected: 1 }, ready],
-          },
         ],
       };
     }

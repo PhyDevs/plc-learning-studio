@@ -38,7 +38,7 @@ function FileButton({
   return (
     <button aria-pressed={active} onClick={open}>
       <Icon />
-      {entry.id === "device" || entry.id === "source" || entry.id === "station"
+      {entry.path.endsWith(".st") || entry.id === "device"
         ? entry.path.split("/")[1]
         : entry.path}
     </button>
@@ -123,7 +123,7 @@ export function ProjectView({
           {entries
             .filter((e) => e.id === "manifest" || e.id === "make")
             .map(row)}
-          {["src", "hwc"].map((folder) => {
+          {["src", "test", "hwc"].map((folder) => {
             const children = entries.filter((e) =>
               e.path.startsWith(folder + "/"),
             );

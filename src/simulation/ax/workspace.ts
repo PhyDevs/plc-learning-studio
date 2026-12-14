@@ -1,3 +1,5 @@
+import { planSuite, runTests } from "../axunit";
+
 // Fixed snapshots from Siemens' Catalog content tables. This is a small
 // teaching model, not a registry, semver resolver or PLC connection.
 export const catalogs = {
@@ -64,6 +66,7 @@ export interface Workspace {
   deployed: boolean;
   immutable: boolean;
   tested: boolean;
+  chainedTransitions: boolean;
 }
 
 export function start(scenario: Scenario): Workspace {
@@ -92,6 +95,23 @@ export function start(scenario: Scenario): Workspace {
     deployed: false,
     immutable: false,
     tested: false,
+    chainedTransitions: false,
+  };
+}
+
+// Only the CI exercise includes the sealing station and its regression suite.
+export function pipelineSuite(w: Workspace) {
+  return planSuite("unit-ci", 2, w.chainedTransitions);
+}
+
+export function changeSealLogic(w: Workspace): Workspace {
+  if (w.scenario !== "pipeline") return w;
+  return {
+    ...w,
+    chainedTransitions: !w.chainedTransitions,
+    built: false,
+    tested: false,
+    deployed: false,
   };
 }
 
@@ -308,6 +328,11 @@ export function execute(w: Workspace, command: Command | null): Run {
           "This job runs its build stage before its test stage. Use apax make first.",
         );
     }
+    if (command === "test" && w.scenario !== "pipeline")
+      return stop(
+        "Lab scope",
+        "The Reproducible CI/CD exercise contains the modeled test project. This excerpt has no test suite.",
+      );
     if (command === "test")
       record(
         "AxUnit",
@@ -355,9 +380,21 @@ export function execute(w: Workspace, command: Command | null): Run {
       "The ST compiler contribution processes the sources under src and their library references.",
     );
     if (command === "test") {
+      const suite = pipelineSuite(w);
+      const { results } = runTests(suite);
+      const failed = results.findIndex((r) => r.failure !== undefined);
+      if (failed !== -1) {
+        const result = results[failed];
+        const expected = suite.tests[failed].calls[result.failure!].expected;
+        const frame = result.frames.at(-1)!;
+        return stop(
+          "Test",
+          `${result.name} failed at scan ${frame.cycle}. Expected State ${expected}, observed ${frame.values.State}. Inspect the transition logic in SealStation.st.`,
+        );
+      }
       record(
         "Test",
-        "The lab assumes passing tests on the default LLVM engine. No test binaries run in this simulation.",
+        `All ${results.length} sealing station cases passed in the browser model. AxUnit-ST uses LLVM by default in a real test job.`,
       );
       return finish({ tested: true });
     }
