@@ -1,0 +1,27 @@
+{
+  "name": "plc-learning-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "zustand": "^5",
+    "lucide-react": "^0.545.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "vite": "^7",
+    "@vitejs/plugin-react": "^5",
+    "typescript": "~5.9.3",
+    "tailwindcss": "^4",
+    "@tailwindcss/vite": "^4",
+    "vitest": "^4"
+  }
+}
