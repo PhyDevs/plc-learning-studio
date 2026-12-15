@@ -45,7 +45,7 @@ test.afterEach(async ({ page }) => {
 test("dashboard resumes a persisted lesson, toggles theme and clears a reading mark", async ({
   page,
 }) => {
-  await expect(page.locator("main .card")).toHaveCount(5);
+  await expect(page.locator("main .card")).toHaveCount(6);
   await button(page, "Start lesson").click();
   await button(page, "Mark read").click();
   await button(page, "Toggle theme").click();
