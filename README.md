@@ -9,12 +9,13 @@ A frontend-only training environment for software engineers moving into PLC deve
 | Debugging Arena | Reproduce an incident, compare the original and trial traces, choose a cause and validate a controlled change. |
 | AxUnit Lab | Run cases separately and together, inject defects and identify which sequence or assertion exposes them. |
 | AXOpen Lab | Run ten simulations, follow 22 additional source walkthroughs and use the coverage dashboard to compare ST implementations across 31 libraries. |
+| Virtual Production Cell | Operate an indexed production line, diagnose virtual I/O and compare commanded motion with physical feedback. |
 
 For a first exercise, open **PLC Runtime Lab → Think in scan cycles**. Toggle the box sensor while paused. Compare the live switch with the watch, advance one scan and select the preceding scan in the timing diagram.
 
 ## Following the learning path
 
-Choose **Start lesson** or **Show path** on the dashboard. The eight stages interleave the five modules. **Next on path** follows the teaching order. For example, after execution order, diagnose the occupied transfer lane in Debugging Arena before working on variable lifetime. Opening a module or using its lesson picker switches to browsing in module order.
+Choose **Start lesson** or **Show path** on the dashboard. The eight stages interleave five lesson modules. The sixth module, Virtual Production Cell, offers ungraded practice outside the path. **Next on path** follows the teaching order. For example, after execution order, diagnose the occupied transfer lane in Debugging Arena before working on variable lifetime. Opening a module or using its lesson picker switches to browsing in module order.
 
 Expand **Design & connections** in a lesson for a short independent design assignment, prerequisites and related applications. Compare a one-branch CASE dispatch with AxoSequencer’s ordered gates, or take an instance lifetime problem to the AxUnit fixture. The recommendation below a lesson can take you back to an unmet prerequisite. The dashboard starts with the earliest remaining lesson whose prerequisites are covered. When all lessons have been read or demonstrated it returns to outstanding checks.
 
@@ -35,6 +36,33 @@ The dashboard counts three kinds of evidence independently.
 | AXOpen Lab | For simulations use **Simulation → Predict & replay**. For source readings, identify the relevant passage and predict the result of a paper trace. The roadmap is reading only. |
 
 There are 77 reading marks and 76 checks. Path coverage counts each lesson once when read or demonstrated. Per-lesson checkmarks in the sidebar indicate path coverage. Pending diagnoses and partial terminal workflows stay in the current session. A declaration has no independent progress record.
+
+## Virtual Production Cell
+
+Open the sixth dashboard card or sidebar entry. No extra software or network access is required. The line and bench keep separate, temporary experiments. Changing views suspends the inactive clock. Leaving the module discards the experiments without modifying the existing 77 lesson records.
+
+### Run a batch
+
+1. Choose **Start** in Automatic. Follow one carrier from the infeed stop through pneumatic transfer, positioning, optical inspection and the diverter. The feeder introduces one carrier at a time. Every third carrier is defective. Compare two accepted carriers with the first reject.
+2. Pause on **Index**. Compare the field drawing with **I/O & trace**. The input image at the start of the selected scan predates the physical response in the drawing. **Controller ST** shows the read-only, uncompiled equivalent of the TypeScript sequence. The highlighted CASE arm is the one executed on the latest active automatic scan. Step holds the next state.
+3. For single scans from rest, set **Run request** and choose **1 scan**. **Stop** removes the run request and executes one scan with outputs off. Belts can coast, the pusher can retract and the positioning drive can finish an accepted move and return to park while the simulation clock plays. **Pause** freezes virtual time. Neither control represents a hardware stop function.
+4. Switch to **Manual** to start with a fresh line. Set individual output requests and advance scans. Use **Physics** to vary regulated pressure, bore, resistance, chamber flow and belt frequency. **Faults** introduces a blocked belt, a blind beam, stage jam, supply loss or a withdrawn operating permit. A stage trip needs a line reset. **Reset** clears all products, counts, requests and injected conditions and restores nominal settings.
+5. Select equipment in the drawing or choose from the inspector. Use + and − to zoom, drag to pan and fit to recenter. The layout is schematic. Stroke and route illustrations are scaled separately.
+
+### Try a motion experiment
+
+Open **Motion bench**, issue **MC_Power**, **MC_Home**, then **MC_MoveAbsolute**. These are PLCopen-inspired single requests. Each executes one scan. Playback normally continues until Done or Error. Choose **Step commands** for single scans. Compare demand, actual plant position, speed, acceleration, motor torque and following error. The encoder reading is quantized. Use **MC_MoveRelative** to explore accumulated travel and **MC_MoveVelocity** followed by **MC_Stop** to compare ideal and observed stopping distance. **MC_Reset** clears a trip after its cause is removed, then enable and home again.
+
+Try the same trip with a trapezoid and a jerk-limited S-curve. With a fixed profile, raise the load or reduce available torque. Track the point where correction saturates and position error grows. Change axis type to reset between linear metres and rotary radians. Each new trajectory starts a trace. Stop extends it. Up to 1,600 readings are retained. The horizontal axis advances by scan, with sample time shown at the cursor. Compare with **AxoDrive** in AXOpen Lab, where feedback is supplied manually, and the hardware mapping exercise in SIMATIC AX Lab.
+
+### Model boundary
+
+The 37 equipment guides include German terms, functional diagrams, integration fragments and diagnostic experiments. **Dynamic** means the model evolves in virtual time. **Functional** means selected signal or conversion rules are present. **Reference** means educational context only.
+
+- The two belts use a four-pole induction motor approximation with constant slip, first-order speed response, gearing and no-slip transport up to ideal stops. Single- and double-acting cylinders, 3/2 and 5/2 valves, solenoids, supply, regulator, restriction and end switches use gauge pressure, ideal piston area, threshold resistance and limited flow. The diverter commits at a fixed crossing. No collisions, leakage, valve spool dynamics or image processing are modeled.
+- The servo plant uses motor and reflected load inertia, viscous resistance, an ideal gearbox and screw, encoder quantization, acceleration feedforward, optional feedback and torque saturation. Use SI units internally. Linear scale is lead/(2π × ratio) metres per motor radian. Rotary scale is 1/ratio. The feedback loop integrates in 1 ms increments. Homing seeks a known zero. Stop replans from demand velocity and resets initial acceleration. A fault or power removal on the bench applies an ideal hold. No backlash, gravity, speed envelope, fieldbus delay or actual brake is simulated.
+- Sampled digital and analogue channels include proximity and beam signals, a 12-bit pressure channel, cylinder limits and axis feedback. The supply and run permit are availability flags. Stepper, brake, guide, coupling, capacitive sensing, relays/contactors, motor protection and emergency-stop concepts are references. No safety functions are implemented. The line can resume with Run held when a permit returns.
+- These simplified teaching models do not provide industrial sizing, safe motion, commissioning, ST interpretation, certified PLCopen implementation or hardware connectivity. See [deferred validation](docs/DEFERRED_VALIDATION.md) before treating this milestone as release-ready.
 
 ## AXOpen Lab
 
@@ -99,14 +127,15 @@ For an existing system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to it
 
 ## Architecture
 
-- **Shell and progress** — `src/main.tsx` renders the dashboard and active workspace. `src/store.ts` owns Zustand persistence. `src/model.ts` defines shared contracts. `src/content/labs.ts` registers the five modules.
+- **Virtual cell** — `src/simulation/cell/io.ts` defines the typed controller boundary. `controller.ts` adapts the Runtime Lab clock, sampled booleans, memory and TON. `machine.ts` sequences input sampling, controller execution, publication and physical integration. `equipment.ts`, `plant.ts`, `physics.ts` and `motion.ts` model the equipment. `bench.ts` records independent drive experiments. `src/content/cell` holds the controller listing and teaching guides. The lazy-loaded SVG workspace in `src/ui/cell` schedules whole scans and renders snapshots.
+- **Shell and progress** — `src/main.tsx` renders the dashboard and active workspace. `src/store.ts` owns Zustand persistence. `src/model.ts` defines shared contracts. `src/content/labs.ts` registers the five lesson modules and the separate cell workspace.
 - **Teaching order** — `src/content/path.ts` holds the prerequisite graph, cross-links and instructor assignments. `src/learning.ts` selects recommendations and normalizes progress. `src/content/predictions.ts`, `src/content/checkpoints.ts` and `src/content/axopen/observations.ts` define the scan predictions, workflow checks and pinned paper traces.
 - **Simulation** — `src/simulation/runtime.ts` supplies `createRuntime` and `runExample`. A program maps the sampled image and previous memory to new memory, ordered steps and any mid-scan field change. The runner records frames and advances the logical clock. `programs.ts`, `scan.ts` and `timer.ts` implement controller behavior. React owns playback scheduling.
 - **AXOpen** — `src/simulation/axopen/` implements the cyclic programs and the three revisions of each teaching block. `src/content/axopen/` holds source guides, experiments, reference diagrams, ST examples and test cases. `src/ui/axopen/Practice.tsx` reuses the runtime controls and AxUnit assertion viewer.
 - **Project model** — `src/simulation/ax/workspace.ts` models a finite set of projects, commands and state transitions. `src/content/ax/` contains versioned references and generates project excerpts from that state.
 - **Investigations and testing** — `src/simulation/arena.ts` and `arenaAx.ts` evaluate trial changes against recorded cases. `src/simulation/axunit.ts` runs typed test plans. The example code in `src/content/axunit/` and the runner share the same call sequences and expected results. `src/simulation/stations.ts` defines the common station behaviors. `src/content/stations.ts` holds the corresponding ST excerpts.
 - **Presentation** — `src/ui/` contains module-specific React panels plus shared controls, code listings, watch tables and timing diagrams. Tailwind and theme variables in `src/style.css` provide shared styles.
-- **Tests** — keep deterministic Vitest tests beside their engines and user workflows in `e2e/*.pw.ts`. Browser tests exercise the production bundle without Siemens software or a PLC. They cover control behavior, navigation, progress, all incidents, injected defects and a phone viewport. Automated axe checks sample the dashboard and all five modules in both themes. They complement manual keyboard and screen reader checks.
+- **Tests** — keep deterministic Vitest tests beside their engines and user workflows in `e2e/*.pw.ts`. Browser tests exercise the production bundle without Siemens software or a PLC. They cover control behavior, navigation, progress, all incidents, injected defects and a phone viewport. Automated axe checks sample the dashboard and the five original lesson modules in both themes. They complement manual keyboard and screen reader checks.
 
 ## Contributing a lesson
 

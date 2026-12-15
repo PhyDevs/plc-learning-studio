@@ -37,3 +37,10 @@ export const labs: Lab[] = [
   },
 ];
 export const lessons = labs.flatMap((l) => l.lessons);
+
+// An open-ended workspace, deliberately outside the graded lesson catalogue.
+export const cellModule = {
+  name: "Virtual Production Cell",
+  summary:
+    "Run an automated line, inspect its hardware and tune a servo axis on the motion bench.",
+};

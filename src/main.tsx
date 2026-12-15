@@ -1,6 +1,6 @@
 import { PathNavigation } from "./ui/pathNavigation";
 import { axopenLessons } from "./content/axopen/lessons";
-import { axopenOrientation } from "./content/axopen";
+import { lazy, Suspense } from "react";
 import { AxOpenLab } from "./ui/axopen/AxOpenLab";
 import { unitLessons } from "./content/axunit/lessons";
 import { arena } from "./content/arena";
@@ -9,6 +9,7 @@ import { axLessons } from "./content/ax/lessons";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import {
+  Factory,
   Cpu,
   Network,
   LayoutDashboard,
@@ -28,7 +29,7 @@ import {
 import { LearningPath, NextStep } from "./ui/LearningPath";
 import { covered, recommend } from "./learning";
 import { useProgress } from "./store";
-import { labs, lessons } from "./content/labs";
+import { labs, lessons, cellModule } from "./content/labs";
 import { Controller } from "./ui/Controller";
 import "./style.css";
 import { runtimeLessons } from "./content/runtime";
@@ -36,6 +37,8 @@ import { RuntimeLab } from "./ui/runtime/RuntimeLab";
 import { AxLab } from "./ui/ax/AxLab";
 import { UnitLab } from "./ui/axunit/UnitLab";
 
+const CellWorkspace = lazy(() => import("./ui/cell/CellWorkspace"));
+const cellIndex = -2;
 const icons = [Cpu, TerminalSquare, Bug, FlaskConical, Network];
 const colors = ["#27d3ed", "#ad90ff", "#ffae62", "#43dca2", "#79aaff"];
 function App() {
@@ -45,6 +48,7 @@ function App() {
   const [following, setFollowing] = useState(false);
   const [index, setIndex] = useState(-1);
   const [open, setOpen] = useState(false);
+  const cell = index === cellIndex;
   const lesson = lessons[index];
   const runtimeLesson = runtimeLessons.find((l) => l === lesson);
   const axLesson = axLessons.find((l) => l === lesson);
@@ -141,7 +145,7 @@ function App() {
         </div>
         <button
           ref={dashboard}
-          className={!lesson ? "selected" : ""}
+          className={!lesson && !cell ? "selected" : ""}
           onClick={() => go(-1)}
         >
           <LayoutDashboard />
@@ -161,6 +165,13 @@ function App() {
             </button>
           );
         })}
+        <button
+          className={cell ? "selected" : ""}
+          onClick={() => go(cellIndex)}
+        >
+          <Factory color="#48caba" />
+          {cellModule.name}
+        </button>
         {interactive && (
           <nav aria-label={navLabel}>
             <small>{navLabel}</small>
@@ -210,7 +221,7 @@ function App() {
             <PanelLeft />
           </button>
           Workspace <ChevronRight />
-          <strong>{lab?.name ?? "Dashboard"}</strong>
+          <strong>{cell ? cellModule.name : (lab?.name ?? "Dashboard")}</strong>
           <button
             className="ml-auto"
             onClick={toggleTheme}
@@ -229,9 +240,19 @@ function App() {
           <section
             ref={section}
             key={axopenLesson ? "axopen" : index}
-            className={interactive ? "lab-workspace" : undefined}
+            className={interactive || cell ? "lab-workspace" : undefined}
           >
-            {!lesson ? (
+            {cell ? (
+              <Suspense
+                fallback={<p role="status">Loading production cell…</p>}
+              >
+                <CellWorkspace
+                  openLesson={(id) =>
+                    go(lessons.findIndex((item) => item.id === id))
+                  }
+                />
+              </Suspense>
+            ) : !lesson ? (
               <>
                 <h1>Dashboard</h1>
                 <div className="hero">
@@ -271,7 +292,7 @@ function App() {
                 <LearningPath go={follow} />
                 <h3>
                   Learning modules{" "}
-                  <span>{String(labs.length).padStart(2, "0")}</span>
+                  <span>{String(labs.length + 1).padStart(2, "0")}</span>
                 </h3>
                 <div className="grid gap-4 md:grid-cols-2">
                   {labs.map((l, i) => {
@@ -282,11 +303,7 @@ function App() {
                     return (
                       <button
                         key={l.name}
-                        className={
-                          l.lessons[0] === axopenOrientation
-                            ? "card md:col-span-2"
-                            : "card"
-                        }
+                        className="card"
                         onClick={() => go(lessons.indexOf(l.lessons[0]))}
                       >
                         <div className="flex items-center gap-4">
@@ -317,6 +334,22 @@ function App() {
                       </button>
                     );
                   })}
+                  <button className="card" onClick={() => go(cellIndex)}>
+                    <div className="flex items-center gap-4">
+                      <i style={{ color: "#48caba", background: "#48caba19" }}>
+                        <Factory />
+                      </i>
+                      <div>
+                        <small>Module 06</small>
+                        <h4>{cellModule.name}</h4>
+                      </div>
+                      <ArrowRight className="ml-auto" />
+                    </div>
+                    <p>{cellModule.summary}</p>
+                    <div className="flex items-center gap-2 text-xs">
+                      <Activity /> Open practice · No graded checks
+                    </div>
+                  </button>
                 </div>
               </>
             ) : challenge ? (
