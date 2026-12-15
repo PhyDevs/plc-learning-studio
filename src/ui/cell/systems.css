@@ -1,0 +1,172 @@
+.vc .ms .vc-tools {
+  margin-bottom: 0;
+}
+.vc .ms fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.ms .vc-toggles span,
+.ms .vc-row code {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ms-motion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 12px 22px;
+}
+.ms-pair,
+.ms-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.ms-rig {
+  border-top: 2px solid var(--accent);
+}
+.ms-rig + .ms-rig {
+  border-top-color: var(--vc-gold);
+}
+.ms-rig + .ms-rig > .vc-row > b {
+  color: var(--vc-gold);
+}
+.vc .ms-rig > .vc-row:first-child > b {
+  font: 650 16px var(--mono);
+}
+.vc .ms-rig > .vc-row:first-child select {
+  flex: auto;
+  font-size: 15px;
+}
+.vc .ms-rig > .vc-row select {
+  min-width: 0;
+}
+.vc .ms select:disabled {
+  cursor: default;
+}
+.ms-rig .ms-drawing {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.vc .ms-rig .ms-key span:first-child {
+  color: var(--accent);
+}
+.vc .ms-rig .ms-key span:last-child {
+  color: var(--vc-gold);
+}
+.vc .ms-rig details fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+}
+.ms-rig fieldset > label:not(.vc-slider, .vc-switch) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.ms fieldset:disabled {
+  opacity: 0.6;
+}
+.ms-rig .vc-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ms-rig .vc-metrics strong {
+  font-size: 12px;
+}
+.ms-readouts {
+  display: grid;
+  gap: 11px;
+}
+.ms-rig > .vc-row:last-child {
+  margin-top: auto;
+}
+.ms-rig .ms-util {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ms-rig .ms-util meter {
+  flex: 1;
+  min-width: 80px;
+  max-width: 100%;
+  accent-color: var(--accent);
+}
+.ms-rig summary + .vc-metrics,
+.ms-rig details .vc-metrics + p {
+  margin-top: 10px;
+}
+.ms-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.ms-flow > div {
+  flex: 1 1 124px;
+  padding: 12px;
+  background: var(--vc-surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  position: relative;
+}
+.ms-flow > div:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  left: calc(100% + 4px);
+  top: calc(50% - 11px);
+  color: var(--accent);
+}
+.ms-flow small {
+  font-size: 10px;
+  letter-spacing: 1.1px;
+  margin-bottom: 4px;
+}
+.ms-flow strong {
+  font-size: 13px;
+}
+.ms-info {
+  gap: 20px 30px;
+}
+.ms-info > div {
+  min-width: 0;
+}
+.ms-info p {
+  margin: 5px 0 10px;
+}
+.ms-inspector .editor-panel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ms .ms-technology {
+  border: 1px solid var(--line);
+}
+.ms-technology > p {
+  margin: 14px 0;
+}
+.ms-plots .vc-slider {
+  flex: 1;
+}
+.vc .ms-plots .vc-scope svg {
+  height: 148px;
+}
+@media (max-width: 980px) {
+  .ms-pair,
+  .ms-info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 550px) {
+  .ms-flow > div:not(:last-child)::after {
+    content: none;
+  }
+  .ms-flow {
+    gap: 8px;
+  }
+  .vc .ms-rig > .vc-row:first-child select {
+    font-size: 13px;
+  }
+}

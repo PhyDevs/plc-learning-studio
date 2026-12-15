@@ -1,4 +1,5 @@
-import { clamp, pistonArea, tau, thrust } from "./physics";
+import { clamp, pistonArea, thrust } from "./physics";
+import { rotationalSpeed } from "./mechanics";
 
 // V/f, constant slip, reduction and a first-order speed response, no motor curve.
 export interface Conveyor {
@@ -12,8 +13,8 @@ export function belt(
   dt: number,
   jammed = false,
 ): Conveyor {
-  const synchronous = hz / 2; // revolutions per second, four poles
-  const target = (synchronous * 0.96 * tau * 0.05) / 12;
+  const synchronous = rotationalSpeed(hz); // rad/s at four poles
+  const target = (synchronous * 0.96 * 0.05) / 12;
   const speed = jammed
     ? 0
     : b.speed + (target - b.speed) * (1 - Math.exp(-dt / 0.08));

@@ -1,0 +1,48 @@
+# Advanced motion control and multi-axis coordination
+
+This workspace is an executable TypeScript model for exploring industrial motion. The displayed ST fragments illustrate selected PLC decisions. They have no vendor signatures and have not been compiled. Gear and cam names describe generic PLCopen-inspired behavior. For authentic AXOpen ST, use the linked component, task, sequencer and drive walkthroughs at [the pinned AXOpen revision](https://github.com/Inxton/AXOpen/tree/cfc607c8f7c77992d2e66a1cfa0625af8e6bf902). The [curriculum](AXOPEN_CURRICULUM.md) and component registry identify the exact upstream sources. No vendor runtime or machine is connected.
+
+## Ordering and ownership
+
+1. A batch advances an integer number of PLC scans. The operator chooses 5, 10, 15, 20, 25 or 50 ms. Playback speed changes batch size. A scan samples the virtual equipment and the previous drive outputs. The controller owns sequence transitions, manual/automatic arbitration, gripper, registration latch, dwell, operation pulse and trip handling.
+2. Each millisecond, the group samples the path or the master feedback from the previous drive tick, then assigns one reference per axis. Each drive has separate setup, sensor memory, torque saturation, thermal estimate and plant state. See [Drive behavior](DRIVE_BEHAVIOR.md) for the reused controller and implicit transmission solver. Position runs at 2 ms, velocity at 1 ms, current and mechanics at 250 µs. No additional transport or bus jitter is assumed.
+3. At each mechanical tick both ends of a beam or web use the same pre-step load coordinates. This explicit coupling avoids dependence on axis iteration order. Each local transmission still uses the drive plant integration. The display reads snapshots. The 10 ms recorder holds 1,600 frames. An optional XY comparison retains one earlier recording. The event list holds 12 entries. Turning recording back on starts a new trace. Peaks update at 1 ms even with recording off. Narrow transients can be missed.
+4. Manual indexing starts on a fresh fixture with automatic demands suspended. It moves one drive 30 mm or 0.5 rad. Coupled gantry and web experiments use 2 mm and 0.05 rad respectively. Manual web indexing restores position control. Automatic point completion compares encoder error with 0.001 m or rad and filtered speed with 0.005 m/s or rad/s after the plan ends. A biased or deflected load can disagree with that result.
+5. The first drive trip holds the failed member ideally. The next PLC observation cancels group ownership and commands each remaining reference toward zero velocity with bounded acceleration and jerk. A stop can leave the intended path. No synchronized braking distance, contact safety or certified reaction time is implied. The state latches after peers settle. A severely overloaded axis may fail to settle or trip too. Reset recreates an already referenced fixture. Play or stepping after a terminal state starts another run. A real recovery must resolve the cause and restore registration.
+
+## Geometry and control
+
+| System | Mathematical model and observation |
+| --- | --- |
+| XY | Rotate a local displacement by the work angle about the initial machine origin. Independent S ramps have separate durations. A straight line shares arc length s with projected per-axis limits divided by the absolute direction cosine. Contour error is distance to the finite segment. Timed point error compares actual XY with the sampled command. |
+| Circle | A full circle starts at the origin tangent to local X. The center is the rotated vector (0,r). Radial error is the absolute radius difference. With the tightest axis acceleration A and jerk J, reserve v²/r ≤ A/2, v³/r² ≤ J/4, tangential acceleration ≤ min(A/2, Jr/(6v)) and tangential jerk ≤ J/4. The bounds include the 3va/r curvature term. This is a conservative feed planner. |
+| XYZ | A 150 ms grip dwell precedes lift to 140 mm. Measured clearance gates a shared XY transfer. Both motions settle before lowering and a 120 ms release dwell. The plan times shown refer to the horizontal leg. Three-axis path speed includes Z. Grip and payload attachment are ideal, with no collision or mass step. |
+| Gantry | Two independently driven belt loads share a linear beam. Left reaction is K(xR−xL) + 120(vR−vL) N and the opposite acts on the right. Encoder skew gives opposite velocity trims bounded at ±0.07 m/s. The enlarged skew indicator uses a 20× scale. The spring and damper omit torsion modes, frame inertia and structural stresses. |
+| Gear | Position mode targets rθ + φ using unwrapped measured master angle. Velocity mode requests rω without phase recovery. A changed ratio applies to the absolute coordinate. Disengagement ramps the follower to rest. The displayed phase debt continues to reference the ideal coupling. |
+| Cam | Use a linear segment or a quintic with zero first and second derivatives at each knot. Master phase wraps for periodic operation and clamps otherwise. Velocity follows f′ω and acceleration follows f″ω² + f′α. Master acceleration is a filtered speed difference with a 0.04 update fraction per ms. Linear corners have discontinuous velocity and no finite acceleration at the knot. The plot displays segment values. Endpoint mismatches intentionally expose a discontinuous periodic seam. |
+
+The geometric plans use the existing analytic S ramps. Changing a live master or follower request uses a discrete tracking limiter. Position error e supplies a signed catch-up rate bounded by the smallest of 6|e|, √(0.8 A|e|) and 0.65 ∛(J e²). The acceleration request approaches 18 times velocity error plus acceleration feedforward with a 54 s⁻¹ response. Pure velocity requests bypass position catch-up. With h = 0.001 s and remaining velocity gap d, acceleration is bounded by √((Jh)² + 2Jd) − Jh to leave ramp-down room. Jerk bounds the change in acceleration. Integration holds acceleration for h. The physical motor can lag, overshoot, saturate or lose synchronization. Command limits do not clamp actual movement to a fabricated path. A torque-limited drive does not automatically retime its peers.
+
+## Continuous processes
+
+- A no-slip conveyor uses a servo-driven pulley. Virtual registration points start 60 mm downstream and repeat at the chosen pitch. The scan latches the measured encoder after a crossing. Carriage demand is measured travel since the latch plus correction. The actual workpiece follows the belt. The difference exposes sampling delay, encoder bias, compliance and tracking lag.
+- The flying saw requires 60 ms of consecutive position and speed agreement inside 125–220 mm. The tracking slide requires 80 ms inside 190–270 mm. Speed mismatch must be below 0.012 m/s. The first qualifying sample starts the timer. A one-scan pulse requests a virtual operation, then the carriage returns. A late return or expired window counts as a miss. Physical registration is independently checked at the pulse with the same position and speed tolerances. The sensor is an ideal crossing latch with no queue of multiple products. No material cutting or gripping dynamics are calculated.
+- The two direct-drive reels have positive velocities for payout and take-up. The initial radii are 95 and 45 mm. Roll area follows R² = Rc² + thickness × length / π. Stock transfers according to unwind surface speed. Wound material adds ρπb(R⁴ − Rc⁴)/2 to hub inertia at ρ = 800 kg/m³ and width b = 0.1 m. A stop is requested with 0.1 m nominal stock reserve. Geometry is bounded at the end of stock. The remaining tail is idealized.
+- Surface velocity is ωR. The difference, take-up minus payout, integrates span extension. Tension is the positive part of 1,200 N/m times extension plus 8 N·s/m times speed difference. Both reels feel opposite tension torques. Feed is speed-scaled by radius. Take-up adds a torque bias of [Tset + g(Tset − T)]R to velocity trim and feedforward before the shared current limiter. Disabling compensation substitutes the core radius in the torque bias only. The changing load uses instantaneous inertia. No explicit mass-flux transient, slip, dancer, web break, span waves or radius observer is modeled.
+
+## Operator ranges
+
+All internal physical values use metres, seconds, radians, kilograms, newtons and N·m. Scheduler periods use milliseconds. The UI converts millimetres by 1,000 and degrees by 180/π. Setup changes restart the fixture. Nominal acceleration feedforward retains the initial inertia estimate so learners can observe mismatch.
+
+| Input | UI range |
+| --- | --- |
+| Local X, Y, radius, rotation, clearance | 50–380 mm, 40–280 mm, 50–150 mm, ±90°, 40–130 mm |
+| Axis velocity, symmetric acceleration, jerk | Linear 0.04–0.44 m/s, 0.2–3 m/s², 1–30 m/s³. Rotary 0.5–5.5 rad/s, 1–24 rad/s², 10–240 rad/s³ |
+| Load, rotor and disturbance | 5–65 kg or 0.005–0.1 kg·m². Rotor 0.0001–0.002 kg·m² on linear stages and 0.001–0.03 kg·m² on rotary. Linear external force ±60 N |
+| Position and velocity gains, current | 1–60 s⁻¹, 5–140 s⁻¹ and 0.25–8 A before motor derating |
+| Feedback, monitoring | Delay 0–15 ms, bias ±6 mm or ±100 mrad, tolerance 0.1–10 mm or 0.005–0.5 rad |
+| Gear and cam | Master 0–4 rad/s, ratio −3 to 3, phase ±180°. Cam 2–12 ordered points at least 1° apart, slave ±3 rad |
+| Structure | K 0–25,000 N/m and cross correction 0–55 s⁻¹ |
+| Continuous equipment | Feed 0.04–0.24 m/s, pitch 350–900 mm, latch correction ±40 mm, thickness 0.5–6 mm, tension 1–10 N and feedback gain 0–1 |
+
+Use the [deferred validation list](DEFERRED_VALIDATION.md) for independent accuracy and interaction checks. These experiments cannot establish real frame strength, safe operation, drive stability or production throughput.

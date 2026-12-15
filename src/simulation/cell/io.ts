@@ -44,12 +44,18 @@ export interface Publication<S> {
   trace: string[];
 }
 // Only sampled values cross this boundary. A controller never receives plant state.
-export interface CellController<S> {
+export interface ControllerPort<S, Image, Commands, Result> {
   initial(): S;
   scan(
     memory: Readonly<S>,
-    image: InputImage,
-    panel: Panel,
+    image: Image,
+    panel: Commands,
     duration: number,
-  ): Publication<S>;
+  ): Result;
 }
+export type CellController<S> = ControllerPort<
+  S,
+  InputImage,
+  Panel,
+  Publication<S>
+>;

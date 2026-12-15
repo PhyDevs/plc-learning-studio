@@ -1,0 +1,103 @@
+.ma .vc-tools {
+  margin: 0;
+}
+.ma :is(p, h4) {
+  margin: 0;
+}
+.ma small,
+.ma .ma-log {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ma .vc-grid {
+  grid-template-columns: minmax(0, 1.85fr) minmax(310px, 1fr);
+}
+.ma .ma-scene {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--vc-surface);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.ma-scene text {
+  font: 13px var(--mono);
+  fill: var(--text);
+  pointer-events: none;
+}
+.ma-part {
+  cursor: pointer;
+}
+.ma-part:hover {
+  stroke: var(--vc-ok);
+}
+.ma-curve svg {
+  width: 100%;
+  display: block;
+  background: var(--vc-surface);
+}
+.ma-knot {
+  display: grid;
+  grid-template-columns: 1fr 1fr 80px;
+  gap: 12px;
+  align-items: center;
+}
+.ma .ma-scroll {
+  overflow: auto;
+}
+.ma .ma-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font: 12px var(--mono);
+}
+.ma .ma-scroll :is(td, th) {
+  text-align: right;
+  padding: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.ma .ma-scroll :is(td, th):first-child {
+  text-align: left;
+}
+.ma-limit {
+  color: var(--vc-bad);
+}
+.ma .ma-log {
+  display: grid;
+  gap: 4px;
+  max-height: 92px;
+  overflow: auto;
+}
+.ma .editor-panel {
+  overflow: auto;
+}
+.ma .vc-slider {
+  min-width: 0;
+}
+.ma .vc-chip {
+  font-size: 12px;
+}
+@media (max-width: 1080px) {
+  .ma .vc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 550px) {
+  .ma-knot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+.ma section.vc-panel {
+  width: 100%;
+  margin: 0;
+  max-width: none;
+}
+.ma-knot button {
+  display: inline-flex;
+}
+.ma .vc-panel .vc-segment {
+  max-width: 100%;
+}

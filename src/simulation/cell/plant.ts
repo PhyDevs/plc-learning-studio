@@ -26,6 +26,7 @@ export interface Settings {
   beltJam: boolean;
   stageJam: boolean;
   blind: boolean;
+  strokeLimit?: number;
 }
 export const nominal: Settings = {
   air: standardAir,
@@ -145,6 +146,8 @@ export function evolve(
       p.beltJam,
     );
     s.stroke = doubleActing(s.stroke, powered && q.Extend, p.air, dt);
+    if (p.strokeLimit !== undefined)
+      s.stroke = Math.min(s.stroke, p.strokeLimit);
     s.gate = singleActing(s.gate, powered && q.Divert, regulated(p.air), dt);
     const w = s.part;
     if (w) {

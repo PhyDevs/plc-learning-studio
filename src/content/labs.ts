@@ -42,5 +42,5 @@ export const lessons = labs.flatMap((l) => l.lessons);
 export const cellModule = {
   name: "Virtual Production Cell",
   summary:
-    "Run an automated line, inspect its hardware and tune a servo axis on the motion bench.",
+    "Run a production line, tune servo drives, coordinate axes and diagnose commissioning faults.",
 };

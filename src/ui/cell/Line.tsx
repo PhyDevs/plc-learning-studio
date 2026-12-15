@@ -272,7 +272,11 @@ function AirLab({ p, set }: { p: Settings; set: (v: Settings) => void }) {
     </>
   );
 }
-export function Line({ active, openLesson }: View) {
+export function Line({
+  active,
+  openLesson,
+  compare,
+}: View & { compare: (frequency: number) => void }) {
   const [state, save] = useState(simulator.initial);
   const [p, set] = useState(nominal);
   const [panel, operate] = useState(standby);
@@ -505,6 +509,9 @@ export function Line({ active, openLesson }: View) {
             )}
           </div>
           <div className="vc-links">
+            <button onClick={() => compare(p.frequency)}>
+              New comparison · {p.frequency} Hz VFD vs servo ↗
+            </button>
             <span>Related lessons</span>
             <button onClick={() => openLesson("image")}>
               Process images ↗

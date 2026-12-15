@@ -1,5 +1,26 @@
 # PLC Learning Studio audit
 
+## Release review across six modules
+
+The five lesson modules still share an eight-stage path. A content check found all 77 lesson IDs, 132 prerequisites pointing to earlier steps and 60 related links resolving to lessons. Each entry had a scenario, concept, explanation and independent design prompt. In the Virtual Production Cell, the same review checked for investigative guidance in 21 drive experiments, 17 coordination presets and 33 troubleshooting cases. Field presence is a structural check. The technical review sampled explanations and compared selected predictions with simulation results.
+
+### Engineering and teaching findings
+
+- **Sampling and acceptance.** A controller can report a completed cut or pickup with the workpiece outside tolerance. The flying saw and tracker now retain the measured position and velocity mismatch at the output pulse. Acceptance checks the independent 2 mm gauge and any member trip at the observation boundary. Compare a 25 ms scan with 5 ms under identical conditions. The learner can distinguish a late latch from a drive that cannot keep up. Return travel no longer appears as a continuous registration error.
+- **Recovery.** Reset during deceleration could skip a stop. The session now requires stopping to finish. Stepping forward from history applies intervening setup edits and advances a single PLC scan. The browser exercise requires evidence before disclosure, then tests acknowledgement, correction, a fresh run and replay.
+- **Interpretation.** The review sampled timer quantization, function block ownership, the Apax 2610 migration and AxUnit fixture, assertion and mock semantics. Siemens comparisons used local copies of official topics. No fresh vendor documentation sweep or Siemens toolchain run was performed. The AXOpen check compared 545 declarations, 972 method locations, 1,219 dependency names and 79 excerpts from 22 ST files with [the pinned source](https://github.com/Inxton/AXOpen/tree/cfc607c8f7c77992d2e66a1cfa0625af8e6bf902).
+- **Usability.** The shared SVG now gives the VFD, air supply and workpiece accessible names that include their visible labels. Each diagram has its own SVG identifiers when multiple views are mounted.
+
+### Evidence and limits
+
+The local release check (`npm run check`) passed lint with zero warnings, TypeScript, all 501 Vitest tests across 16 files, the Vite production build and all 73 Playwright tests in Chromium at the repository subpath. The four new production cell workflows cover switching views, the coordinated XY contour and cam editor, diagnosis and recovery with a CSV and replay, and a 390 px viewport.
+
+A production-bundle browser sweep selected and stepped 22 drive choices, 17 coordination choices and 34 commissioning choices, including custom and free modes. Automated axe checks of the initial state of each of the six cell views found no violations under the selected WCAG 2.0 and 2.1 A/AA tags. A single scan checks startup and wiring of the controls. It cannot establish complete cycle behavior or accessibility.
+
+A separate engine sweep exercised every authored commissioning case at 20 ms. All 33 failed acceptance with the preset fault and all 33 passed after removing it, acknowledging, resetting and recovering the reference where required. This covers one recovery sequence per case. Parameter combinations, long recordings, assistive technology and industrial validation remain outside this result. See the [validation backlog](docs/DEFERRED_VALIDATION.md).
+
+The following sections record earlier milestones and their original scope.
+
 ## Educational review for the first stable release
 
 ### Scope and findings

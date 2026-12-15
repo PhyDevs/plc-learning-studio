@@ -17,15 +17,23 @@ export interface Mechanics {
   rotor: number; // kg m²
   friction: number; // N m s/rad at the motor
   counts: number;
+  // Optional geometry for the systems bench. Legacy axes use lead or angle.
+  geometry?: "screw" | "pulley" | "pinion" | "rotary" | "linear";
+  diameter?: number;
 }
 export function transmission(p: Mechanics) {
-  const scale = (p.rotary ? 1 : p.lead / tau) / p.ratio;
+  const direct = p.geometry === "linear";
+  const round = p.geometry === "pulley" || p.geometry === "pinion";
+  const perRad = round ? (p.diameter ?? 0) / 2 : p.rotary ? 1 : p.lead / tau;
+  const scale = direct ? 1 : perRad / p.ratio;
+  if (!(scale > 0 && Number.isFinite(scale) && p.counts > 0))
+    throw new RangeError("Invalid transmission scale or encoder resolution");
   const reflected = p.load * scale ** 2;
   return {
     scale,
     reflected,
     inertia: p.rotor + reflected,
-    quantum: (tau * scale) / p.counts,
+    quantum: direct ? 1 / p.counts : (tau * scale) / p.counts,
   };
 }
 export function encoder(position: number, quantum: number) {
@@ -108,7 +116,9 @@ export function plan(
   if (destination === null) {
     change(
       p.speed - initialVelocity,
-      initialVelocity ? p.deceleration : p.acceleration,
+      Math.abs(p.speed) < Math.abs(initialVelocity)
+        ? p.deceleration
+        : p.acceleration,
     );
     return { segments, total, end: { x: point.x, v: p.speed, a: 0 } };
   }

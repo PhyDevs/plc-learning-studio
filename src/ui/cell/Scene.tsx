@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Maximize, Minus, Plus } from "lucide-react";
 import { hardware, type Device } from "../../content/cell/hardware";
 import { clamp } from "../../simulation/cell/physics";
@@ -9,11 +9,13 @@ const cyan = "#5ce5da",
   amber = "#ffbe67",
   red = "#ff827e";
 function Belt({
+  uid,
   x,
   y,
   width,
   distance,
 }: {
+  uid: string;
   x: number;
   y: number;
   width: number;
@@ -29,7 +31,13 @@ function Belt({
         rx="9"
         fill="#060f1b"
       />
-      <rect y="-35" width={width} height="70" rx="7" fill="url(#vc-rail)" />
+      <rect
+        y="-35"
+        width={width}
+        height="70"
+        rx="7"
+        fill={`url(#${uid}-rail)`}
+      />
       <rect y="-29" width={width} height="58" fill="#283e54" />
       <path
         d={`M0 0h${width}`}
@@ -46,7 +54,7 @@ function Belt({
             width="16"
             height="60"
             rx="4"
-            fill="url(#vc-roller)"
+            fill={`url(#${uid}-roller)`}
           />
           {[-32, 32].map((ty) => (
             <circle key={ty} cx={tx} cy={ty} r="2" fill="#1c2b43" />
@@ -111,6 +119,7 @@ interface Props {
   select: (d: Device) => void;
 }
 export function Scene({ plant: s, settings: p, q, device, select }: Props) {
+  const uid = useId();
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const drag = useRef<{ x: number; y: number; id?: Device } | null>(null);
   const zoom = (factor: number) =>
@@ -126,6 +135,13 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
     di = image(s, p).di;
   const stroke = s.stroke * 390;
   const axis = 478.5 + 310 * s.axis.x;
+  const airKpa = Math.min(p.air.supply, p.air.setpoint) / 1000;
+  const frequency = p.beltJam ? "BELT JAM" : `VFD ${p.frequency} Hz`;
+  const visible: Partial<Record<Device, string>> = {
+    vfd: frequency,
+    regulator: `AIR SUPPLY ${airKpa} kPa`,
+    part: String(w?.id),
+  };
   const component = (id: Device, node: ReactNode) => (
     <g
       role="button"
@@ -133,7 +149,11 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
       data-picked={device === id}
       data-device={id}
       tabIndex={0}
-      aria-label={hardware[id].name}
+      aria-label={
+        visible[id]
+          ? visible[id] + " · " + hardware[id].name
+          : hardware[id].name
+      }
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -180,19 +200,19 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
       >
         <defs>
           <pattern
-            id="vc-grid"
+            id={uid + "-grid"}
             width="24"
             height="24"
             patternUnits="userSpaceOnUse"
           >
             <path d="M24 0H0V24" fill="none" stroke="#1b3043" />
           </pattern>
-          <linearGradient id="vc-rail" x2="0" y2="1">
+          <linearGradient id={uid + "-rail"} x2="0" y2="1">
             <stop stopColor="#92aec6" />
             <stop offset=".45" stopColor="#34475f" />
             <stop offset="1" stopColor="#697e97" />
           </linearGradient>
-          <linearGradient id="vc-roller">
+          <linearGradient id={uid + "-roller"}>
             <stop stopColor="#34475b" />
             <stop offset=".5" stopColor="#9bafbf" />
             <stop offset="1" stopColor="#354759" />
@@ -202,7 +222,7 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
         <g
           transform={`translate(${450 + view.x} ${220 + view.y}) scale(${view.k}) translate(-450 -220)`}
         >
-          <rect width="900" height="440" fill="url(#vc-grid)" />
+          <rect width="900" height="440" fill={`url(#${uid}-grid)`} />
           <g fill="#9ebad2" fontSize="14" fontWeight="600" letterSpacing="1.5">
             <text x="34" y="100">
               01 INFEED
@@ -261,14 +281,26 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
           {component(
             "conveyor",
             <>
-              <Belt x={34} y={157} width={372} distance={s.first.distance} />
+              <Belt
+                uid={uid}
+                x={34}
+                y={157}
+                width={372}
+                distance={s.first.distance}
+              />
               <path
                 d="M339 189v85h64v-85"
                 fill="#344b60"
                 stroke="#839db1"
                 strokeWidth="4"
               />
-              <Belt x={333} y={274} width={514} distance={s.second.distance} />
+              <Belt
+                uid={uid}
+                x={333}
+                y={274}
+                width={514}
+                distance={s.second.distance}
+              />
             </>,
           )}
           {component(
@@ -309,7 +341,7 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
                 stroke="#54718a"
               />
               <text x="12" y="19" fill={p.beltJam ? red : cyan} fontSize="15">
-                {p.beltJam ? "BELT JAM" : `VFD  ${p.frequency} Hz`}
+                {frequency}
               </text>
             </g>,
           )}
@@ -348,7 +380,7 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
                 y="95"
                 width="14"
                 height={28 + stroke}
-                fill="url(#vc-roller)"
+                fill={`url(#${uid}-roller)`}
               />
               <rect
                 x="346"
@@ -356,7 +388,7 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
                 width="48"
                 height="65"
                 rx="4"
-                fill="url(#vc-roller)"
+                fill={`url(#${uid}-roller)`}
                 stroke="#aac4dc"
               />
               <rect
@@ -512,7 +544,7 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
                 width="32"
                 height="48"
                 rx="5"
-                fill="url(#vc-roller)"
+                fill={`url(#${uid}-roller)`}
               />
               <circle cx="703" cy="368" r="6" fill={lamp(q.Divert)} />
             </g>,
@@ -542,10 +574,10 @@ export function Scene({ plant: s, settings: p, q, device, select }: Props) {
                 strokeWidth="3"
               />
               <text x="87" y="33" fontSize="13" fill="#a2bdd4">
-                AIR SUPPLY
+                AIR SUPPLY{" "}
               </text>
               <text x="87" y="60" fontSize="21" fill={cyan}>
-                {Math.min(p.air.supply, p.air.setpoint) / 1000} kPa
+                {airKpa} kPa
               </text>
             </g>,
           )}

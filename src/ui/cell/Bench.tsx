@@ -283,7 +283,11 @@ function Dynamics({ p, a }: { p: Tuning; a: Axis }) {
   );
 }
 
-export function Bench({ active, openLesson }: View) {
+export function Bench({
+  active,
+  openLesson,
+  compare,
+}: View & { compare: (p: Tuning) => void }) {
   const [p, set] = useState(() => defaults());
   const [s, save] = useState(() => fresh(p));
   const [d, inject] = useState(healthy);
@@ -375,6 +379,11 @@ export function Bench({ active, openLesson }: View) {
               </code>
             </div>
             <Axes a={a} p={p} />
+            <button onClick={() => compare(p)}>
+              New comparison ·{" "}
+              {p.rotary ? "Geared axis vs torque motor" : "This screw vs belt"}{" "}
+              ↗
+            </button>
             <Metrics
               items={[
                 ["Power", a.enabled ? "Enabled" : "Off"],
