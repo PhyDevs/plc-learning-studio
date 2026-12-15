@@ -1,6 +1,6 @@
 # PLC Learning Studio
 
-Teach experienced software engineers industrial automation and SIMATIC AX through scan timing, deployment, signal diagnosis and stateful tests. Avoid generic programming material, syntax quizzes and algorithms. Keep exactly PLC Runtime Lab, SIMATIC AX Lab, Debugging Arena and AxUnit Lab. All four modules have interactive simulations.
+Teach experienced software engineers industrial automation and SIMATIC AX through scan timing, deployment, signal diagnosis and stateful tests. Avoid generic programming material, syntax quizzes and algorithms. Keep PLC Runtime Lab, SIMATIC AX Lab, Debugging Arena, AxUnit Lab and AXOpen Lab. AXOpen Lab includes a component explorer, a roadmap orientation, ten interactive component studies (eight with core source guides), 22 additional source walkthroughs and a filterable coverage dashboard.
 
 ## Architecture
 
@@ -13,6 +13,24 @@ Teach experienced software engineers industrial automation and SIMATIC AX throug
 - Stay frontend-only. Preserve relative Vite asset paths for GitHub Pages.
 - Define Debugging Arena incident narratives in src/content/arena.ts. Run controller probes through the runtime engine and project checks through the AX model. Require a matching hypothesis and passing checks for completion. Never infer success from a selected patch ID.
 - Define AxUnit Lab lessons, versioned Siemens references and ST renderers in src/content/axunit. Keep the runner in src/simulation/axunit.ts and the explorer in src/ui/axunit. Derive calls and assertions from the same test plan as the example code. Use the same sealing-station test plan for the AX project and AxUnit CI exercises. Check the S7 catalog pin before adopting newer syntax. Browser runs must stay clearly labeled and deterministic, and must never invoke AxUnit or connect to a controller.
+- Keep AXOpen Lab scoped to PLC-side ST. The orientation in src/content/axopen.ts and the explorer in src/ui/axopen use docs/axopen-components.json. Never count future roadmap topics as lessons. Follow docs/AXOPEN_CURRICULUM.md to regenerate from a clean pinned checkout outside this project. Edit the descriptions and study graph in scripts/axopen/guide.py. Keep the upstream license, source anchors and distinct namespaces. Do not equate example or fixture references with passing upstream tests.
+- Author AXOpen lesson metadata in src/content/axopen/lessons.ts, use the Guide contract for the six sections and register the body by qualified component ID in guides.ts. Reuse LabIntro, PhaseFlow and StructuredText. Keep the registry and excerpt revision aligned. Use scripts/axopen/lesson_sources.py for pinned ST excerpts. Distinguish original evidence, inferred rationale, indirect tests and uncompiled teaching blocks. Keep the upstream listings read-only.
+- For AXOpen practice, keep source ranges, model limits and examples in src/content/axopen/experiments.ts. Use the existing runtime and src/simulation/axopen for scan logic. Keep the transition diagrams in sync with the programs and record observed transitions inside the scan. Separate manual feedback from command state. Document unsupported hardware behavior. For reconstruction exercises, test all three revisions with independent expected observations, keep the ST and TypeScript equivalent, and check the same cases through the AxUnit Lab handoff.
+
+## Teaching and assessment
+
+- Keep the module order and IDs separate from the teaching order in `src/content/path.ts`. Put prerequisites first, link to related lessons and give each lesson a concrete design decision to reproduce. Describe the failure, the evidence and an independent implementation. Distinguish instructor interpretation from source behavior.
+- Keep progress normalization and recommendations in `src/learning.ts` and persistence in `src/store.ts`. Only lesson IDs carry read, practiced or demonstrated evidence. Reading and practice cannot solve an incident. Loading a view, a declaration, a trace or a pre-run suite earns nothing.
+- Define trace predictions in `src/content/predictions.ts` and check against observed runtime frames. Test those readings independently. Tie each static observation in `src/content/axopen/observations.ts` to an exact pinned statement and passage. Keep workflow checks in `src/content/checkpoints.ts` tied to actual simulated outcomes.
+- Preserve migration of old manual marks to reading and solved incidents to demonstration. Exercise cross-module links, progress semantics and recommendations in `src/learning.test.ts` and `e2e/studio.pw.ts`.
+
+## AXOpen source review
+
+- The PLC source is [Inxton/AXOpen at cfc607c8f7c77992d2e66a1cfa0625af8e6bf902](https://github.com/Inxton/AXOpen/tree/cfc607c8f7c77992d2e66a1cfa0625af8e6bf902). Preserve the [MIT notice](docs/AXOPEN_LICENSE.txt), copyright (c) 2022 MTS spol. s r.o. and Contributors, qualified type names and line ranges.
+- Use `scripts/axopen/studies.py` for the additional guided readings and short references. For each architectural lesson, trace an industrial symptom across the owner, state transition and observation. Include an actual caller or fixture when available. Compare vendor implementations at specific guards and acknowledgements. Describe the limits of the evidence. Treat passive structures as references and templates or empty classes as gaps. Keep completion IDs independent of the coverage counts.
+- Run `npm run axopen:verify -- "$reference"` against the pinned checkout. This checks the inventory and the authored reading selections. After deliberate source selection edits, append `--write` to rebuild only the reading assets, inspect the diff and verify again. Normal builds must work offline.
+- Generate a comparison with `npm run --silent axopen:review -- "$reference" CANDIDATE`. The comparison reads Git objects. Review each flagged lesson, direct and indirect dependency, source range, changed example and unmatched path before any explicit repin. Follow [the review procedure](docs/AXOPEN_CURRICULUM.md#review-an-upstream-change). Never adopt a candidate through a build or report import.
+- The browser executes only selected TypeScript behaviors. Treat ST fixtures as source evidence and all hardware feedback as supplied inputs. Never infer successful commissioning, storage, safe motion or genuine AxUnit execution from a browser result.
 
 ## Development
 

@@ -5,6 +5,7 @@ import type { Command, Inputs } from "../simulation/runtime";
 export interface RuntimeLesson extends Lesson {
   id: ProgramId;
   st: string;
+  axTimer?: "OnDelay" | "OffDelay" | "Pulse";
   signals: string[];
   example: Command[];
 }
@@ -41,7 +42,7 @@ export const runtimeLessons: RuntimeLesson[] = [
     id: "scan",
     title: "Think in scan cycles",
     concept:
-      "Our conveyor model samples its inputs, runs the program, then publishes the buffered output commands. Each step represents one complete scan.",
+      "A box reaches the stop sensor while the belt is running. When can the program respond? One step samples the inputs, computes the belt command and publishes the buffered result.",
     scenario:
       "Pause with Enabled on. Toggle BoxPresent and compare the switch to its watch value. Step once to see the belt command change.",
     explanation:
@@ -61,7 +62,7 @@ BeltRun := Enabled AND Clear;`,
     id: "image",
     title: "Process images",
     concept:
-      "The input image gives the program a consistent snapshot. This test rig can flip the physical photoeye signal between two reads of the same input.",
+      "A photoeye can change while the program is deciding whether to transfer a carton. The process image gives both reads the same sample. The test rig can flip the field signal between them.",
     scenario:
       "Turn on FlipMidScan and step twice. Compare Early and Late with FieldEnd, the physical level after each scan.",
     explanation:
@@ -82,7 +83,7 @@ Late := Photoeye;`,
     id: "order",
     title: "Execution order",
     concept:
-      "Assignments take effect immediately in program memory. Later statements see each write. This lab publishes the final feeder command once per scan.",
+      "A feeder has demand and an inhibit at the same time. Later statements see earlier writes immediately. Only the final command is published in this scan model.",
     scenario:
       "Set Request and Inhibit on together. Step, inspect FirstWrite, then clear Inhibit and step again.",
     explanation:
@@ -105,7 +106,7 @@ END_IF;`,
     id: "lifetime",
     title: "Variable lifetime",
     concept:
-      "An inspection block uses a temporary variable for this call and an instance variable to accumulate running scans between calls.",
+      "An inspector needs a fresh scratch value on each call and a running total across calls. The two values can match on the first scan even when they have different lifetimes.",
     scenario:
       "Run several scans with Running on. Turn it off for one step and back on. Compare Scratch and ActiveScans.",
     explanation:
@@ -173,6 +174,7 @@ B(Beam := BeamB);`,
     explanation:
       "The first high sample starts the clock at ET = 0. No call occurs at 40 ms with a 15 ms cycle, so Q first turns on at 45 ms and ET caps at 40. A low sample resets both.",
     st: timerST("TON"),
+    axTimer: "OnDelay",
     signals: timerSignals,
     example: timerExample,
   },
@@ -182,10 +184,11 @@ B(Beam := BeamB);`,
     concept:
       "Keep a station light on briefly after a part leaves. A high Signal sets Q immediately. Its falling edge starts a 40 ms off-delay.",
     scenario:
-      "Step once with Signal high, then turn it off. Step three times, turn it on again and step. Inspect Delay.ET.",
+      "At 10 ms per scan, step once with Signal high, then turn it off. Step three times, turn it on again and step. Inspect Delay.ET.",
     explanation:
       "Timing starts at the first low sample after a high. A new high before expiry cancels the pending switch-off and clears ET. Starting with a low input alone never energizes Q.",
     st: timerST("TOF"),
+    axTimer: "OffDelay",
     signals: timerSignals,
     example: timerExample,
   },
@@ -193,12 +196,13 @@ B(Beam := BeamB);`,
     id: "tp",
     title: "TP · Pulse timer",
     concept:
-      "A label printer needs one fixed-length command per trigger. A rising edge starts a 40 ms pulse independent of how long the sensor stays high.",
+      "A rising edge triggers a label printer. The pulse has a 40 ms preset and continues even if the sensor clears. The scan interval determines when the program can first observe expiry.",
     scenario:
       "Reset at 10 ms. Step high, low, then high again. Continue stepping past 40 ms while holding Signal high.",
     explanation:
       "An edge before expiry cannot extend the pulse. With Signal held high, Q drops on the first call at or beyond 40 ms. In this model a rising edge on that call immediately starts a new pulse, so Q can stay high across the boundary.",
     st: timerST("TP"),
+    axTimer: "Pulse",
     signals: timerSignals,
     example: example({
       2: { Signal: true },
@@ -234,7 +238,7 @@ Last := Beam;`,
     id: "tasks",
     title: "Cyclic tasks",
     concept:
-      "A fast task reads the sensor every scan. A reporting task reads it every fourth scan, starting on scan 1. Its period is four times the base cycle here.",
+      "A production report misses a part the fast task saw. The fast task reads every scan. The reporter reads on scan 1 and every fourth scan thereafter, or every 40 ms at a constant 10 ms base period.",
     scenario:
       "Reset and step once with Sensor low. Step high on scan 2 and low on scan 3. Continue to scan 5. Compare Fast and Slow.",
     explanation:
@@ -261,7 +265,7 @@ Slow := Sensor;`,
     scenario:
       "Enable ReaderFirst, change Sensor and step once. Step again without changing Sensor. Repeat with ReaderFirst off.",
     explanation:
-      "A high-priority reader can still see old data. It copies Shared before the writer publishes the new sample. The timeline shows dispatch order. This example excludes mid-task preemption.",
+      "An earlier dispatch can give the lamp older data. It copies Shared before the writer publishes the new sample. The timeline shows dispatch order. This example excludes mid-task preemption.",
     st: `// Writer task
 Shared := Sensor;
 
@@ -287,7 +291,7 @@ Lamp := Shared;
     scenario:
       "Reset, set Bottle and Full high together and step twice. Remove Bottle and step again. Watch State, Filling and Ready.",
     explanation:
-      "State 0 only tests Bottle. Even if Full is already true, state 1 runs on the next scan. That produces a one-scan Filling command. A real station would need explicit checks for inconsistent sensors.",
+      "State 0 only tests Bottle. Even if Full is already true, state 1 runs on the next scan. That produces a one-scan Filling command. Removing the bottle during filling also leaves Filling on until Full arrives. Real stations need checks for missing bottles and inconsistent feedback.",
     st: `CASE State OF
     0: IF Bottle THEN State := 1; END_IF;
     1: IF Full THEN State := 2; END_IF;
@@ -311,7 +315,7 @@ Ready := State = 2;`,
     concept:
       "A station counts active scans. Total is retained across a warm restart. Session and AtStart are ordinary instance data. The lab supplies FirstScan on the first call after initialization or a warm restart.",
     scenario:
-      "Accumulate running scans, switch Running off, then press Warm restart. It executes the first scan immediately. Compare Session, Total and AtStart. Reset clears everything.",
+      "Accumulate running scans, switch Running off, then press Warm restart. It executes the first scan immediately. Compare Session, Total and AtStart. Reset clears controller memory and history, keeping the selected cycle time.",
     explanation:
       "Startup saves the retained total before counting. With Running on, Session already reads one after restart. Reset models a memory clear here. Actual retention depends on the CPU and its restart configuration.",
     st: `VAR RETAIN

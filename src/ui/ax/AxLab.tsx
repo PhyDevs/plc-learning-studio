@@ -1,3 +1,5 @@
+import { advance, workflows, projectEvidence } from "../../content/checkpoints";
+import { useProgress } from "../../store";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -33,7 +35,7 @@ import {
   type Run,
   type Workspace,
 } from "../../simulation/ax/workspace";
-import { Graph, ProjectView } from "./ProjectView";
+import { Graph, ProjectView, useProjectExplorer } from "./ProjectView";
 import "./ax.css";
 
 function Checkpoints({ run }: { run?: Run }) {
@@ -121,9 +123,16 @@ function suggestNext(run: Run, command: Command, actions: Command[]): Command {
 function Workbench({ lesson, legacy }: { lesson: AxLesson; legacy: boolean }) {
   const scenario = legacy ? "legacy" : lesson.setup;
   const [w, setWorkspace] = useState(() => start(scenario));
-  const [file, open] = useState(legacy ? ("manifest" as const) : lesson.file);
+  const explorer = useProjectExplorer(w, legacy ? "manifest" : lesson.file);
+  const { open } = explorer;
   const actions: Command[] = legacy ? ["build", "install"] : lesson.actions;
   const [line, setLine] = useState<string>(commands[actions[0]]);
+  const [checkpoint, reached] = useState(0);
+  const goals = workflows[lesson.setup];
+  const proof = projectEvidence[lesson.setup];
+  const [submitted, setSubmitted] = useState<string>();
+  const selected =
+    explorer.entries.find((e) => e.id === explorer.file) ?? explorer.entries[0];
   const [history, setHistory] = useState<Run[]>([]);
   const [runNumber, setRunNumber] = useState(0);
   const [repaired, setRepaired] = useState(false);
@@ -137,6 +146,12 @@ function Workbench({ lesson, legacy }: { lesson: AxLesson; legacy: boolean }) {
   const sources = legacy ? legacySources : lesson.sources;
   function submit(command: Command | null) {
     const run = execute(w, command);
+    if (!legacy && command) {
+      const next = advance(lesson.setup, checkpoint, run);
+      reached(next);
+      if (next > checkpoint) useProgress.getState().record(lesson.id, false);
+      setSubmitted(undefined);
+    }
     setWorkspace(run.workspace);
     setHistory([...history.slice(-5), run]);
     setRunNumber(runNumber + 1);
@@ -186,6 +201,7 @@ function Workbench({ lesson, legacy }: { lesson: AxLesson; legacy: boolean }) {
           role="switch"
           aria-checked={w.chainedTransitions}
           onClick={() => {
+            setSubmitted(undefined);
             setWorkspace(changeSealLogic(w));
             setHistory([]);
             open("sealer");
@@ -196,9 +212,49 @@ function Workbench({ lesson, legacy }: { lesson: AxLesson; legacy: boolean }) {
         </button>
       )}
       <div className="ax-grid">
-        <ProjectView workspace={w} file={file} open={open} />
+        <ProjectView {...explorer} />
         <Graph workspace={w} />
       </div>
+      {!legacy && (
+        <div className="exercise-goal" aria-live="polite">
+          <b>
+            Workflow · {checkpoint} / {goals.length}
+          </b>{" "}
+          {checkpoint < goals.length ? (
+            <>
+              {goals[checkpoint].instruction}
+              <span> Follow in order. Reset to reproduce a skipped fault.</span>
+            </>
+          ) : !proof.valid(w) ? (
+            "Project state changed. Restore the last successful outcome to check the evidence."
+          ) : (
+            <>
+              {proof.prompt} Select the entry in the explorer above.
+              <div className="check-inputs">
+                <button
+                  className="lab-button"
+                  onClick={() => {
+                    setSubmitted(selected.id);
+                    useProgress
+                      .getState()
+                      .record(lesson.id, selected.id === proof.file);
+                  }}
+                >
+                  Check project evidence
+                </button>
+                <span>{selected.path}</span>
+              </div>
+              {submitted === selected.id && (
+                <p className="mt-2">
+                  {submitted === proof.file
+                    ? proof.explanation
+                    : "This entry does not show the requested evidence. Compare the source, package records and generated outputs."}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div className="ax-console-grid">
         <div className="lab-panel ax-terminal">
           <div className="panel-title">

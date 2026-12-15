@@ -17,7 +17,7 @@ export const axLessons: AxLesson[] = [
     setup: "checkout",
     file: "manifest",
     concept:
-      "The s7-app template separates package management, build configuration, hardware declarations and ST source. This lab uses selected files from a fictional packing station called myapp.",
+      "You inherit a packing station called myapp. Which files can you reproduce from a clean checkout? The s7-app template separates dependencies, build configuration, hardware declarations and ST source. This fictional station shows selected excerpts.",
     scenario:
       "Open src and hwc, then run apax install. Inspect the two new entries and run apax tree to trace the installed packages.",
     explanation:
@@ -36,7 +36,7 @@ export const axLessons: AxLesson[] = [
     setup: "manifest",
     file: "manifest",
     concept:
-      "The manifest identifies a package by name, version and type. This application declares the S7 SDK as a development tool. Its source already uses a timer, but the library is missing.",
+      "The station uses a timer and already has the S7 SDK. Its build still needs the timer library. Inspect how apax.yml separates the development tool from the dependency used by the program.",
     scenario:
       "Try apax make. Add the timer using the suggested command and compare apax.yml with the graph. Build again.",
     explanation:
@@ -96,7 +96,7 @@ export const axLessons: AxLesson[] = [
     concept:
       "Apax provides the System.Timer library. Its OnDelay function block belongs to a namespace. A USING directive brings names into scope within a source file.",
     scenario:
-      "Inspect the installed timer, then run apax make. Import System.Timer in Main.st and run the same command again.",
+      "Predict whether the failure will occur during package resolution or name lookup. Inspect the installed timer, run apax make, import System.Timer in Main.st and retry.",
     explanation:
       "The package can be present even when the unqualified type name is unavailable. USING System.Timer lets this file refer to OnDelay directly. A fully qualified reference is another option. The directive does not install a library.",
     actions: ["make", "tree"],
@@ -112,7 +112,7 @@ export const axLessons: AxLesson[] = [
     setup: "contract",
     file: "station",
     concept:
-      "A station class promises to implement IStation. The interface exposes a Ready method, while the implementing class owns the station’s private state.",
+      "A sequencer needs one readiness check across different station types. IStation exposes Ready while each station owns its private state. This class promises the contract but omits the method.",
     scenario:
       "Compare the interface and class in Station.st. Run apax make, supply the missing public method and rebuild.",
     explanation:
@@ -150,7 +150,7 @@ export const axLessons: AxLesson[] = [
     setup: "compile",
     file: "make",
     concept:
-      "The Build operation runs validation, preparation and build contributions. The first make.yml configuration is selected by default. Its Targets list specifies the compilation platforms.",
+      "A build can stop before it examines a line of ST. By default AX Make selects the first make.yml configuration. Its Targets list selects platforms and must pass validation before compilation.",
     scenario:
       "Build with the outdated 1500 target. Switch to s7 and run apax make again. Open the generated output in the explorer.",
     explanation:
@@ -211,7 +211,7 @@ export const axLessons: AxLesson[] = [
     concept:
       "A CI job checks out a revision, authenticates to registries and restores a locked dependency set. This checkout contains a stale lock. The lab assumes authentication and models one working copy.",
     scenario:
-      "Try the immutable install. Refresh the lock locally with apax install, then simulate CI again. Build and test the restored project. Inject chained transitions, rebuild and rerun the tests. Compare the failing scan with SealStation.st.",
+      "Try the immutable install. Refresh the lock locally with apax install, then simulate CI again. Build and test the restored project. Inject chained transitions, rebuild and rerun the tests. Compare the failing scan with SealStation.st. Remove the defect and repeat the build and test.",
     explanation:
       "Immutable installation stops on a mismatch. Review and commit the regenerated lock before rerunning CI. The 2610 test workflow uses AX Make with a separately selected test engine. The browser checks all three sealing cases, including feedback high on arrival. A library delivery pipeline can sign and publish packages. PLC deployment is a separate decision.",
     actions: ["frozen", "install", "make", "test"],

@@ -53,6 +53,43 @@ describe.each(unitLessons)("$title", (lesson) => {
       }
     }
   });
+  it("only fails the cases that expose the injected defect at each setting", () => {
+    for (const n of lesson.options) {
+      const expected = {
+        unit: ["HeldCarton", "TwoCartons"],
+        "unit-boundary": ["AtLimit"],
+        "unit-fixture": ["B_StartEmpty", "C_FirstPart"],
+        // A 20 or 25 ms sampling interval skips equality at 30 ms.
+        "unit-dwell": 30 % n === 0 ? ["FirstDueSample"] : [],
+        "unit-mock": ["C_DefaultReading"],
+        "unit-regression": ["LeaveAutoOccupied"],
+        "unit-ci": ["FeedbackAlreadyHigh"],
+        "unit-axopen": [
+          [
+            "C_Retry",
+            "C_Reentry",
+            "C_Held",
+            "C_Latch",
+            "C_Configure",
+            "C_Disabled",
+            "C_Reset",
+            "C_AckActive",
+            "C_Mask",
+            "C_Error",
+          ][n - 1],
+        ],
+      }[lesson.id];
+      const suite = planSuite(lesson.id, n, true);
+      expect(suite.tests).toEqual(planSuite(lesson.id, n, false).tests);
+      const failures = runTests(suite).results.filter(
+        (r) => r.failure !== undefined,
+      );
+      expect(
+        failures.map((r) => r.name),
+        `parameter ${n}`,
+      ).toEqual(expected);
+    }
+  });
   it("has a detectable default defect without changing the assertions", () => {
     const baseline = planSuite(lesson.id, lesson.initial, false);
     const injected = planSuite(lesson.id, lesson.initial, true);
@@ -87,6 +124,12 @@ it("stops a failed case at the first discrepancy and still runs the next test", 
 it("uses three parameterized boundary rows with an independent equality case", () => {
   const suite = planSuite("unit-boundary", 150, true);
   const code = testSource(suite, suite.tests[1]);
+  expect(implementation(suite)).toContain("IsFull := Level > Setpoint");
+  expect(runTests(suite).results[1].frames[0].values).toEqual({
+    Level: 150,
+    Setpoint: 150,
+    IsFull: false,
+  });
   expect(code).toContain("{Test(mm := 150, want := TRUE)}");
   expect(code.match(/\{Test\(/g)).toHaveLength(3);
   expect(runTests(suite).results.map((r) => r.failure)).toEqual([
@@ -131,10 +174,11 @@ it("detects a strict dwell comparator only when a scan lands on the preset", () 
 it("scopes scale replacements to individual methods", () => {
   const suite = planSuite("unit-mock", 25, false);
   const results = runTests(suite).results;
+  expect(implementation(suite)).toContain("RejectLoad := ReadMass() > 100");
   expect(results.map((r) => r.frames[0].values)).toEqual([
-    { Mocked: true, Mass: 125, Reject: true },
-    { Mocked: true, Mass: 75, Reject: false },
-    { Mocked: false, Mass: 100, Reject: false },
+    { Mocked: true, Mass: 125, RejectLoad: true },
+    { Mocked: true, Mass: 75, RejectLoad: false },
+    { Mocked: false, Mass: 100, RejectLoad: false },
   ]);
   expect(testSource(suite, suite.tests[0])).toContain("Mock(NAME_OF(ReadMass)");
   expect(testSource(suite, suite.tests[2])).not.toContain("Mock(");

@@ -28,7 +28,7 @@ export const arena: Investigation[] = [
     hints: [
       "Select the final two samples. Which input changed?",
       "Follow the assignment when Auto is false.",
-      "A skipped assignment leaves the previous output image value intact.",
+      "Follow Feed in the block instance. If a branch skips its only assignment, the previous command can survive.",
     ],
     explanation:
       "Manual mode bypassed the only write. Assign the command on every scan and include both conditions. Copying Tray alone still starts the feeder in manual mode.",

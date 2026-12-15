@@ -377,7 +377,9 @@ export function execute(w: Workspace, command: Command | null): Run {
       );
     record(
       "Compile",
-      "The ST compiler contribution processes the sources under src and their library references.",
+      command === "test"
+        ? "AxUnit-ST discovers tests in test/ alongside src/. The test build includes the implementation and its tests."
+        : "The ST compiler contribution processes the sources under src/ and their library references.",
     );
     if (command === "test") {
       const suite = pipelineSuite(w);

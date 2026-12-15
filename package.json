@@ -10,7 +10,9 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test:browser": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:browser"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:browser",
+    "axopen:review": "node scripts/axopen/review.mjs",
+    "axopen:verify": "python3 -B scripts/axopen/verify.py"
   },
   "dependencies": {
     "lucide-react": "^0.545.0",

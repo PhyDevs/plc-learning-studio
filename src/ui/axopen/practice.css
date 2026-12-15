@@ -1,0 +1,245 @@
+.axo-modes,
+.axo-methods,
+.axo-states ol,
+.axo-states li,
+.axo-evidence,
+.axo-evidence a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.axo-modes {
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+.axo-modes button {
+  min-height: 40px;
+  padding: 7px 14px;
+  border-bottom: 2px solid transparent;
+}
+.axo-modes button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+  background: var(--tint);
+}
+.axo-practice .axo-stats strong {
+  color: var(--gold);
+}
+.axo-practice {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.axo-prompt {
+  color: var(--text);
+  margin: 12px 0;
+  max-width: 94ch;
+}
+.axo-methods {
+  padding: 14px 16px 0;
+}
+.axo-methods button {
+  color: var(--accent);
+  font-family: var(--mono);
+  max-width: 100%;
+  white-space: normal;
+}
+.axo-hint,
+.axo-limits,
+.axo-evidence,
+.axo-states p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.axo-instruments .axo-hint {
+  padding: 10px 16px;
+}
+.axo-instruments,
+.axo-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.axo-instruments .field-bar strong {
+  flex-basis: 100%;
+}
+.axo-instruments .field-bar[aria-label="Inject faults"] strong {
+  color: var(--gold);
+}
+.axo-instruments .watch-panel {
+  overflow: auto;
+  max-height: 460px;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+.axo-instruments .watch-panel .panel-title {
+  position: sticky;
+  background: var(--panel);
+  top: 0;
+}
+.axo-instruments .watch-panel td,
+.axo-instruments .watch-panel th {
+  padding: 6px 12px;
+}
+.axo-states {
+  border-top: 1px solid var(--line);
+  padding: 14px 16px;
+  background: var(--tint);
+  font-size: 13px;
+}
+.axo-states strong {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.axo-states li span {
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  color: var(--muted);
+  font: 13px var(--mono);
+  background: var(--bg);
+}
+.axo-states li:last-child span {
+  color: var(--green);
+  border-color: currentColor;
+}
+.axo-limits {
+  margin: 12px 0;
+}
+.axo-limits b {
+  color: var(--text);
+  margin-right: 6px;
+}
+.axo-evidence {
+  gap: 6px 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.axo-evidence a {
+  gap: 4px;
+}
+.axo-comparison .axo-links {
+  margin-top: 0;
+}
+.axo-comparison .editor-panel pre {
+  max-height: 400px;
+}
+.axo-rebuild .unit-code {
+  display: block;
+  margin: 12px 0;
+}
+.axo-rebuild .axo-links button {
+  display: flex;
+}
+.axo-rebuild .unit-code [aria-current] {
+  display: block;
+}
+@media (max-width: 900px) {
+  .axo-instruments,
+  .axo-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .axo-modes button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .axo-modes svg {
+    display: none;
+  }
+  .axo-instruments .watch-panel table {
+    font-size: 12px;
+  }
+  .axo-instruments .watch-panel td,
+  .axo-instruments .watch-panel th {
+    padding: 6px;
+  }
+  .axo-rebuild .unit-results,
+  .unit-explorer .cycle-select select {
+    max-width: 100%;
+  }
+  .axo-practice .scope-view {
+    gap: 6px;
+    padding: 0 8px 10px;
+    font-size: 11px;
+  }
+  .axo-practice .scope-names > div {
+    gap: 6px;
+  }
+  .axo-practice .field-bar button {
+    font-size: 12px;
+  }
+}
+
+.axo-states li[data-alert="true"] span {
+  color: var(--gold);
+}
+.axo-rebuild .code-line {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-left: 5ch;
+  text-indent: -5ch;
+}
+.axo-rebuild .code-line > span:first-child {
+  text-indent: 0;
+}
+.axo-rebuild .unit-results th,
+.axo-rebuild .unit-results td:not(:nth-child(2)) {
+  white-space: nowrap;
+}
+.axo-rebuild .unit-results td:nth-child(2) {
+  word-break: normal;
+}
+@media (max-width: 520px) {
+  .axo-rebuild .editor-panel pre {
+    font-size: 12px;
+    padding: 10px 6px;
+  }
+  .axo-rebuild .code-line > span:first-child {
+    margin-right: 12px;
+  }
+}
+
+.axo-map summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-top: 12px;
+}
+.axo-map > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.axo-map span {
+  font: 12px var(--mono);
+  background: var(--bg);
+  border-radius: 5px;
+  padding: 5px;
+  color: var(--text);
+}
+.axo-map small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+  text-align: left;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 0;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.axo-instruments .watch-panel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

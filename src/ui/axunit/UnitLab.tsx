@@ -1,3 +1,6 @@
+import { compareSuite } from "../../content/checkpoints";
+import { useProgress } from "../../store";
+import { exercises } from "../../content/axopen/rebuild";
 import { useState } from "react";
 import {
   BookOpen,
@@ -55,7 +58,7 @@ interface AssertionProps {
   failure: string;
 }
 
-function Assertions({
+export function Assertions({
   suite,
   test,
   result,
@@ -196,11 +199,18 @@ function Pipeline({ run }: { run?: TestRun }) {
 }
 
 interface Props extends Navigation {
+  preset?: number;
   lesson: UnitLesson;
 }
 
-export function UnitLab({ lesson, navigate }: Props) {
-  const [parameter, setParameter] = useState(lesson.initial);
+export function UnitLab({ lesson, navigate, preset }: Props) {
+  const initial =
+    lesson.id === "unit-axopen" ? (preset ?? lesson.initial) : lesson.initial;
+  const [parameter, setParameter] = useState(initial);
+  const exercise =
+    lesson.id === "unit-axopen" ? exercises[parameter - 1] : undefined;
+  const [caught, remember] = useState<number>();
+  const [proved, setProved] = useState(false);
   const [defect, setDefect] = useState(false);
   const [index, select] = useState(0);
   const [cycle, inspect] = useState<number>();
@@ -230,6 +240,8 @@ export function UnitLab({ lesson, navigate }: Props) {
     inspect(undefined);
   }
   function configure(value: number, inject: boolean) {
+    if (value !== parameter) remember(undefined);
+    setProved(false);
     setParameter(value);
     setDefect(inject);
     inspect(undefined);
@@ -238,6 +250,10 @@ export function UnitLab({ lesson, navigate }: Props) {
   }
   function execute(all: boolean) {
     const next = runTests(suite, all ? undefined : test.name);
+    const check = compareSuite(suite, next, caught);
+    remember(check.caught);
+    setProved(check.passed);
+    useProgress.getState().record(lesson.id, check.passed);
     const firstFailure = next.results.findIndex((r) => r.failure !== undefined);
     choose(all && firstFailure >= 0 ? firstFailure : index);
     setRun(next);
@@ -250,8 +266,15 @@ export function UnitLab({ lesson, navigate }: Props) {
         list={unitLessons}
         navigate={navigate}
         label="Choose AxUnit lesson"
-        last
       />
+      <div className="exercise-goal" aria-live="polite">
+        <b>Regression check</b>{" "}
+        {proved
+          ? "Demonstrated. The same parameter exposed the defect and passed the repaired suite."
+          : caught === parameter
+            ? "Fault reproduced. Turn off the defect and run the entire suite with this same setting."
+            : "Predict the first failure. Catch an injected defect, then run the corrected suite at the same setting."}
+      </div>
       <div className="lab-panel unit-runner">
         <div className="unit-actions">
           <div className="unit-badge">
@@ -273,7 +296,8 @@ export function UnitLab({ lesson, navigate }: Props) {
             <button
               className="lab-button"
               onClick={() => {
-                configure(lesson.initial, false);
+                remember(undefined);
+                configure(initial, false);
                 choose(0);
               }}
             >
@@ -324,11 +348,14 @@ export function UnitLab({ lesson, navigate }: Props) {
             <label className="cycle-select">
               {lesson.control}
               <select
+                aria-label={lesson.control}
                 value={parameter}
                 onChange={(e) => configure(Number(e.target.value), defect)}
               >
                 {lesson.options.map((n) => (
-                  <option key={n}>{n}</option>
+                  <option key={n} value={n}>
+                    {exercise ? exercises[n - 1].component : n}
+                  </option>
                 ))}
               </select>
             </label>
@@ -342,6 +369,7 @@ export function UnitLab({ lesson, navigate }: Props) {
               Inject defect
             </button>
             <p>{lesson.fault}</p>
+            {exercise && <p>{exercise.goal}</p>}
           </div>
         </div>
         <Assertions
@@ -350,7 +378,11 @@ export function UnitLab({ lesson, navigate }: Props) {
           result={result}
           selected={frame?.cycle}
           inspect={inspect}
-          failure={lesson.failure}
+          failure={
+            exercise
+              ? lesson.failure + " " + exercise.guidance[1]
+              : lesson.failure
+          }
         />
       </div>
       {lesson.id === "unit-ci" && <Pipeline run={run} />}
@@ -361,11 +393,7 @@ export function UnitLab({ lesson, navigate }: Props) {
           history={result.frames}
           selected={frame}
           inspect={inspect}
-          sampleLabel={
-            !Object.keys(frame.inputs).length
-              ? stimulus(suite, test, test.calls[0])
-              : undefined
-          }
+          sampleLabel={stimulus(suite, test, frame)}
         />
       )}
       {result && (

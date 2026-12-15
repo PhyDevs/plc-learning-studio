@@ -271,3 +271,58 @@ it("allows a new TP edge at exact expiry without a sampled low Q", () => {
   expect(timer).toMatchObject({ q: true, startedAt: 30, et: 0 });
   expect(tickTimer("TP", timer, true, 60, 30).q).toBe(false);
 });
+
+describe("periodic tasks after a warm restart", () => {
+  // The trace clock stays continuous. The first call of each boot is a
+  // release for both of the studio's period-four tasks.
+  it.each([1, 2, 3, 4, 27])(
+    "restarts the release phase after %i scans",
+    (before) => {
+      const commands = Array.from({ length: before + 5 }, (_, i) => ({
+        duration: i % 2 ? 5 : 15,
+        restart: i === before,
+      }));
+      const station = runExample(
+        programs.tasks,
+        commands.map((c) => ({ ...c, changes: { Sensor: c.restart } })),
+      );
+      const calls = station.history.slice(-5);
+      expect(calls.map((f) => f.cycle)).toEqual(
+        [1, 2, 3, 4, 5].map((i) => before + i),
+      );
+      expect(calls.map((f) => f.values.SlowDue)).toEqual([
+        true,
+        false,
+        false,
+        false,
+        true,
+      ]);
+      expect(calls.map((f) => f.values.Slow)).toEqual([
+        true,
+        true,
+        true,
+        true,
+        false,
+      ]);
+      expect(calls[0].at).toBe(
+        commands.slice(0, before).reduce((sum, c) => sum + c.duration, 0),
+      );
+
+      const reporter = runExample(
+        incidents["arena-handoff"].program("repair"),
+        commands.map((c) => ({ ...c, changes: { Pulse: c.restart } })),
+      );
+      const afterRestart = reporter.history.slice(-5);
+      expect(afterRestart.map((f) => f.values.Due)).toEqual([
+        true,
+        false,
+        false,
+        false,
+        true,
+      ]);
+      expect(afterRestart.map((f) => f.values.Reports)).toEqual([
+        1, 1, 1, 1, 1,
+      ]);
+    },
+  );
+});

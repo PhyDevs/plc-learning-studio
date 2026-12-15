@@ -37,6 +37,9 @@ export const docs = {
     "/r/en-us/ax/apax/4.4.0/apax-command-line-reference/package-management/install",
   namespace:
     "/r/en-us/ax-as/st-docs/12.1.165/program-structure/namespace/using-a-namespace",
+  OnDelay: "/r/en-us/ax-as/system-timer-lib/11.0.232/function-blocks/ondelay",
+  OffDelay: "/r/en-us/ax-as/system-timer-lib/11.0.232/function-blocks/offdelay",
+  Pulse: "/r/en-us/ax-as/system-timer-lib/11.0.232/function-blocks/pulse",
   timer:
     "/r/en-us/ax-as/system-timer-lib/11.0.232/function-blocks/ondelay/example",
   declaration:

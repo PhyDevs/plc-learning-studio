@@ -8,8 +8,62 @@ A frontend-only training environment for software engineers moving into PLC deve
 | SIMATIC AX Lab | Explore a project, inspect catalog constraints, repair a failed restore and follow a simulated build and deployment. |
 | Debugging Arena | Reproduce an incident, compare the original and trial traces, choose a cause and validate a controlled change. |
 | AxUnit Lab | Run cases separately and together, inject defects and identify which sequence or assertion exposes them. |
+| AXOpen Lab | Run ten simulations, follow 22 additional source walkthroughs and use the coverage dashboard to compare ST implementations across 31 libraries. |
 
 For a first exercise, open **PLC Runtime Lab → Think in scan cycles**. Toggle the box sensor while paused. Compare the live switch with the watch, advance one scan and select the preceding scan in the timing diagram.
+
+## Following the learning path
+
+Choose **Start lesson** or **Show path** on the dashboard. The eight stages interleave the five modules. **Next on path** follows the teaching order. For example, after execution order, diagnose the occupied transfer lane in Debugging Arena before working on variable lifetime. Opening a module or using its lesson picker switches to browsing in module order.
+
+Expand **Design & connections** in a lesson for a short independent design assignment, prerequisites and related applications. Compare a one-branch CASE dispatch with AxoSequencer’s ordered gates, or take an instance lifetime problem to the AxUnit fixture. The recommendation below a lesson can take you back to an unmet prerequisite. The dashboard starts with the earliest remaining lesson whose prerequisites are covered. When all lessons have been read or demonstrated it returns to outstanding checks.
+
+The dashboard counts three kinds of evidence independently.
+
+| Record | What earns it |
+| --- | --- |
+| Read | Choose **Mark read**. Undoing this mark keeps exercise evidence. |
+| Practiced | Submit a scan prediction or source trace, reach a workflow checkpoint, validate a diagnosis or execute a simulated test. A failed attempt can count as practice. |
+| Demonstrated | Meet the specific check in the table below. This includes practice credit. It does not certify general proficiency. |
+
+| Module | Check |
+| --- | --- |
+| PLC Runtime Lab | Predict both observations, replay from reset and check the recorded scans. Replay replaces the live trace. |
+| SIMATIC AX Lab | Reach the guided workflow outcomes in order, including any blocked stage before repair. Select the file or generated directory that supports the result and choose **Check project evidence**. The comparison workspace is independent. |
+| Debugging Arena | Select a supported cause and validate a change against every recorded case. |
+| AxUnit Lab | Expose a defect, disable it and pass the entire corrected suite with the same parameter. An automatically displayed example provides no credit. |
+| AXOpen Lab | For simulations use **Simulation → Predict & replay**. For source readings, identify the relevant passage and predict the result of a paper trace. The roadmap is reading only. |
+
+There are 77 reading marks and 76 checks. Path coverage counts each lesson once when read or demonstrated. Per-lesson checkmarks in the sidebar indicate path coverage. Pending diagnoses and partial terminal workflows stay in the current session. A declaration has no independent progress record.
+
+## AXOpen Lab
+
+The [AXOpen curriculum](docs/AXOPEN_CURRICULUM.md) maps 17 topics. Start in the component explorer and select **Open AxoObject lesson**. Follow the prerequisites through context, tasks, sequencing, steps, components and messaging. The lesson picker also opens each lesson directly. Select a coverage count to filter the declarations, then search by name, namespace or topic. The [machine-readable inventory](docs/axopen-components.json) is a static asset loaded when the module opens. It includes the source commit and MIT notice from [Inxton/AXOpen](https://github.com/Inxton/AXOpen/tree/cfc607c8f7c77992d2e66a1cfa0625af8e6bf902). Copyright (c) 2022 MTS spol. s r.o. and Contributors. See the [license](docs/AXOPEN_LICENSE.txt).
+
+The coverage dashboard describes the available material. Personal progress tracks the 33 lesson IDs separately. In a core lesson, select **Source walkthrough** to follow a method at its original line numbers. Use **Usage** to compare the caller with ST assertions. The **Build your own** section includes a short paper exercise.
+
+Each of the ten interactive lessons has two activities.
+
+- **Simulation** shares the Runtime Lab clock, controls, watch and trace. Each method button advances one scan and pauses. Switches remain set across scans. Try **AxoCylinder** with both sensors low. Press **MoveOut**, then **SuspendMoveToOutWhile** and **Step**. Watch the output return when suspension expires. Set **OutSensor** and step again. Compare the effect of **Restore** and **Stop** on the output. Select a past scan to inspect the order of calls.
+- **Reconstruct** starts with a naive ST block. Inspect a failing case and apply each repair to rerun the same three cases. **Compare in AxUnit Lab** opens the final version for that component. Inject the defect to bring back the first repair and diagnose the remaining failure.
+
+The browser runs predefined TypeScript models of selected branches. The studio does not compile or execute AXOpen ST. Device feedback is supplied by the learner. The [practice guide](docs/AXOPEN_CURRICULUM.md#interactive-practice) explains the scope of each model and its source evidence.
+
+The lesson headers and guides live in [src/content/axopen](src/content/axopen). Each guide identifies exact excerpts from a separate pinned checkout. The [reproduction instructions](docs/AXOPEN_CURRICULUM.md#registry-and-reproduction) include a source comparison command. Normal builds and browser tests use the checked-in excerpts and require neither that checkout nor Siemens tooling.
+
+### Source readings and review
+
+The pin is `cfc607c8f7c77992d2e66a1cfa0625af8e6bf902`. The [coverage guide](docs/AXOPEN_CURRICULUM.md#coverage-and-source-walkthroughs) explains how the 545 declarations are classified. Try **OffDelayTimer** and compare the fixture’s two low observations with a visit one second after the falling edge. Then search **AxoInsight** and compare the namespaces and trigger branches of the two adapters. The 500 reference-only entries include 125 annotated short readings and 375 supporting declarations. Eight template declarations and five empty classes are marked **Not yet covered**.
+
+To check the pin and compare it with a candidate, first install dependencies and use a separate clean [AXOpen checkout](docs/AXOPEN_CURRICULUM.md#registry-and-reproduction). The commands below fetch Git objects without switching the checkout or rewriting the course.
+
+```sh
+npm run axopen:verify -- "$reference"
+git -C "$reference" fetch origin HEAD
+npm run --silent axopen:review -- "$reference" FETCH_HEAD > /tmp/axopen-review.json
+```
+
+Open **AXOpen Lab → Browse coverage → Compare upstream revisions** and select that file. Filter the flagged declarations and open a lesson to see why it needs review. Flags stay in memory while the module is open. The browser does not fetch upstream code. A report never changes lesson text, completion records or the verified pin. Inspect unmapped files, including new declarations, manually. See the [review procedure](docs/AXOPEN_CURRICULUM.md#review-an-upstream-change) before adopting another revision.
 
 ## Local development
 
@@ -20,7 +74,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. The dashboard, sidebar and lesson picker navigate inside one document. The application stores theme and completed lesson IDs in browser localStorage under `plc-studio-v1`. A new origin or browser profile has separate progress. The store ignores corrupt records, duplicate IDs and unknown lessons. If access fails, the dashboard warns that changes will last only for the current page session. Inputs, terminal history, test selections and current simulations stay in memory.
+Open the URL Vite prints. The dashboard, sidebar and lesson picker navigate inside one document. The application stores theme and three sets of lesson IDs in browser localStorage under `plc-studio-v1`. The version 1 schema reads legacy version 0 manual completions as reading marks. Previously solved Arena incidents retain demonstration credit. The next progress or theme change saves the migrated record. A new origin or browser profile has separate progress. The store ignores corrupt records, duplicate IDs and unknown lessons. If access fails, the dashboard warns that changes will last only for the current page session. Inputs, terminal history, test selections and current simulations stay in memory.
 
 ### Checks
 
@@ -45,22 +99,25 @@ For an existing system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to it
 
 ## Architecture
 
-- **Shell and progress** — `src/main.tsx` renders the dashboard and active workspace. `src/store.ts` owns Zustand persistence. `src/model.ts` defines shared contracts. `src/content/labs.ts` registers the four modules.
+- **Shell and progress** — `src/main.tsx` renders the dashboard and active workspace. `src/store.ts` owns Zustand persistence. `src/model.ts` defines shared contracts. `src/content/labs.ts` registers the five modules.
+- **Teaching order** — `src/content/path.ts` holds the prerequisite graph, cross-links and instructor assignments. `src/learning.ts` selects recommendations and normalizes progress. `src/content/predictions.ts`, `src/content/checkpoints.ts` and `src/content/axopen/observations.ts` define the scan predictions, workflow checks and pinned paper traces.
 - **Simulation** — `src/simulation/runtime.ts` supplies `createRuntime` and `runExample`. A program maps the sampled image and previous memory to new memory, ordered steps and any mid-scan field change. The runner records frames and advances the logical clock. `programs.ts`, `scan.ts` and `timer.ts` implement controller behavior. React owns playback scheduling.
+- **AXOpen** — `src/simulation/axopen/` implements the cyclic programs and the three revisions of each teaching block. `src/content/axopen/` holds source guides, experiments, reference diagrams, ST examples and test cases. `src/ui/axopen/Practice.tsx` reuses the runtime controls and AxUnit assertion viewer.
 - **Project model** — `src/simulation/ax/workspace.ts` models a finite set of projects, commands and state transitions. `src/content/ax/` contains versioned references and generates project excerpts from that state.
 - **Investigations and testing** — `src/simulation/arena.ts` and `arenaAx.ts` evaluate trial changes against recorded cases. `src/simulation/axunit.ts` runs typed test plans. The example code in `src/content/axunit/` and the runner share the same call sequences and expected results. `src/simulation/stations.ts` defines the common station behaviors. `src/content/stations.ts` holds the corresponding ST excerpts.
 - **Presentation** — `src/ui/` contains module-specific React panels plus shared controls, code listings, watch tables and timing diagrams. Tailwind and theme variables in `src/style.css` provide shared styles.
-- **Tests** — keep deterministic Vitest tests beside their engines and user workflows in `e2e/*.pw.ts`. Browser tests exercise the production bundle without Siemens software or a PLC. They cover control behavior, navigation, progress, all incidents, injected defects and a phone viewport. Automated axe checks sample the dashboard and all four modules in both themes. They complement manual keyboard and screen reader checks.
+- **Tests** — keep deterministic Vitest tests beside their engines and user workflows in `e2e/*.pw.ts`. Browser tests exercise the production bundle without Siemens software or a PLC. They cover control behavior, navigation, progress, all incidents, injected defects and a phone viewport. Automated axe checks sample the dashboard and all five modules in both themes. They complement manual keyboard and screen reader checks.
 
 ## Contributing a lesson
 
-1. Choose an existing module and an industrial failure, transition or tool decision. Name the expected behavior and the observation that distinguishes it from a plausible alternative. Keep a stable, globally unique lesson ID because saved progress depends on it.
+1. Choose an existing module and an industrial failure, transition or tool decision. Name the expected behavior and the observation that distinguishes it from a plausible alternative. Keep a stable, globally unique lesson ID because saved progress depends on it. Insert it once in the learning path after its prerequisites. Write a design assignment for another machine or operating condition, define the evidence of understanding and cover both a failed attempt and success.
 2. Add the concept, experiment and explanation to the appropriate content file. Define the starting state and the smallest reproducible input sequence. Specify what a learner should change and why the result may be surprising.
 3. For a runtime lesson, add the matching program in `src/simulation/programs.ts` and example in `src/content/runtime.ts`. Ensure every signal is present in the input image or frame values. Keep the read-only ST and executable TypeScript in step.
 4. For AX, check the exact package, command, field and release against a versioned Siemens topic. Record the link in the relevant documentation map. Model both a successful path and a stopped command, including what state survives. Keep unsupported commands outside the model.
 5. For an arena challenge, add the original, partial and corrected behavior, progressive hints and a diagnosis backed by trace evidence. Verify that only the working implementation passes every probe. Revealing the explanation must never mark the challenge solved.
 6. For an AxUnit exercise, generate the ST and test steps from the same plan. Derive expected values from the process requirement independently of the implementation. Include a defect, a case that detects it and a plausible case that misses it.
-7. Test the first invocation, exact boundary, next invocation, reset and relevant failure paths. Exercise the UI with a keyboard, in both themes and on a narrow screen. Run the full check before opening a pull request.
+7. For AXOpen source work, edit [studies.py](scripts/axopen/studies.py) and run the [verification workflow](docs/AXOPEN_CURRICULUM.md#registry-and-reproduction). For a simulation, identify the pinned method and relevant ST test or evidence gap. Add model boundaries, a reproducible scan sequence and checks for unexpected call order. Derive test expectations independently from the reconstruction code. Keep simulated feedback explicit.
+8. Test the first invocation, exact boundary, next invocation, reset and relevant failure paths. Exercise the UI with a keyboard, in both themes and on a narrow screen. Run the full check before opening a pull request.
 
 ## Model boundaries
 
@@ -69,6 +126,7 @@ For an existing system Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to it
 - **Initialization.** Reset starts a fresh model. Warm restart copies only the values marked retentive by the program. These exercises simplify startup, persistence and power-loss behavior. They cannot establish real restart guarantees.
 - **Structured Text.** Listings illustrate specific examples. The browser runs predefined TypeScript equivalents. It does not parse, compile or validate arbitrary IEC 61131-3 code. Passing a simulation cannot demonstrate machine safety, hardware compatibility or production readiness.
 - **SIMATIC AX.** The simulated terminal explains each stage in the lab’s own words. Catalogs and dependency graphs are small fixed snapshots. Authentication, registry resolution, real lock generation, PLC connectivity, compiler diagnostics and device transfers are outside the simulation. The 2510 comparison uses Apax Build. The 2610 examples use AX Make and `make.yml`. In the CI exercise an immutable restore and build precede three simulated sealing-station tests. Injecting chained transitions invalidates the build and results. The failing arrival case jumps directly to release on scan 2.
+- **AXOpen.** Only selected PLC-side behavior is simulated. Source walkthroughs and references are static. Device state, drive feedback, bus timing, storage and safety functions are outside the model. The studio’s AxUnit-ST 10 examples are separate from the pin’s SDK reference to 9.4.8. No upstream firmware, ST, controller or device tests execute here.
 - **AxUnit.** A simulated slot represents a scripted call. Real unit tests do not acquire a chosen scan time by making repeated calls. The dwell example supplies an explicit interval. The fixture exercise deliberately demonstrates state sharing. Mock readings are predefined substitutions. The stand-alone AxUnit CI exercise assumes a successful restore and build. It models the regression suite’s success or assertion failure only. Genuine execution requires an appropriate Siemens project, dependencies, tooling and test engine.
 
 ## Documentation versions

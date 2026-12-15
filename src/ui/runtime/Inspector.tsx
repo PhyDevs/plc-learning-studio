@@ -30,9 +30,11 @@ export function StructuredText({
   code,
   label,
   activeLine,
+  firstLine = 1,
 }: {
   code: string;
   label: string;
+  firstLine?: number;
   activeLine?: number;
 }) {
   const editor = useRef<HTMLPreElement>(null);
@@ -58,7 +60,7 @@ export function StructuredText({
             key={i}
             aria-current={i === activeLine ? "step" : undefined}
           >
-            <span aria-hidden="true">{i + 1}</span>
+            <span aria-hidden="true">{firstLine + i}</span>
             {highlight(line)}
             {"\n"}
           </span>
@@ -107,13 +109,25 @@ export function Editor({
   );
 }
 
-export function Watch({ frame, program }: { frame?: Frame; program: Program }) {
-  const values = {
-    ...(frame?.inputs ?? program.inputs),
-    ...(frame?.values ?? program.initial),
-  };
+export function Watch({
+  frame,
+  program,
+  labels,
+}: {
+  frame?: Frame;
+  program: Program;
+  labels?: Record<string, Record<number, string>>;
+}) {
+  const inputs = frame?.inputs ?? program.inputs;
+  const memory = frame?.values ?? program.initial;
+  const values = labels ? { ...memory, ...inputs } : { ...inputs, ...memory };
   return (
-    <div className="lab-panel watch-panel">
+    <div
+      className="lab-panel watch-panel"
+      tabIndex={labels ? 0 : undefined}
+      role={labels ? "region" : undefined}
+      aria-label={labels ? "Sampled variables" : undefined}
+    >
       <div className="panel-title">
         <ListTree />
         Variable watch
@@ -134,7 +148,17 @@ export function Watch({ frame, program }: { frame?: Frame; program: Program }) {
             return (
               <tr key={key}>
                 <th scope="row">{key}</th>
-                <td>{isBit ? "BOOL" : isTime ? "TIME" : "DINT"}</td>
+                <td>
+                  {isBit
+                    ? "BOOL"
+                    : isTime
+                      ? "TIME"
+                      : labels?.[key]
+                        ? "State"
+                        : labels
+                          ? "Number"
+                          : "DINT"}
+                </td>
                 <td
                   className={
                     isBit ? (value ? "on-value" : "off-value") : "number-value"
@@ -148,7 +172,7 @@ export function Watch({ frame, program }: { frame?: Frame; program: Program }) {
                   ) : isTime ? (
                     value + " ms"
                   ) : (
-                    value
+                    (labels?.[key]?.[value] ?? value)
                   )}
                 </td>
               </tr>

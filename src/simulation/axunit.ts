@@ -1,3 +1,5 @@
+import { exercises, type Revision } from "../content/axopen/rebuild";
+import { reconstruction } from "./axopen/rebuild";
 import { stations } from "./stations";
 import {
   createRuntime,
@@ -19,6 +21,7 @@ export const suiteParameters = {
   "unit-mock": [1, 5, 10, 25],
   "unit-regression": counts,
   "unit-ci": counts,
+  "unit-axopen": exercises.map((_, i) => i + 1),
 };
 export type SuiteId = keyof typeof suiteParameters;
 
@@ -35,6 +38,7 @@ export interface TestCase {
 }
 
 export interface Suite {
+  revision?: Revision;
   id: SuiteId;
   parameter: number;
   defect: boolean;
@@ -58,6 +62,8 @@ export function planSuite(
     throw new RangeError(`Unsupported parameter for ${id}`);
   const base = { id, parameter, defect, period: 10 };
   switch (id) {
+    case "unit-axopen":
+      return reconstruction(parameter, defect ? 1 : 2);
     case "unit": {
       const idle = { inputs: { Beam: false }, expected: false };
       const rise = { inputs: { Beam: true }, expected: true };
@@ -85,17 +91,17 @@ export function planSuite(
       const limit = parameter;
       return {
         ...base,
-        output: "Full",
-        signals: ["Level", "Limit", "Full"],
+        output: "IsFull",
+        signals: ["Level", "Setpoint", "IsFull"],
         program: ({ value }) => ({
           inputs: {},
-          initial: { Level: 0, Limit: limit, Full: false },
-          outputs: ["Full"],
+          initial: { Level: 0, Setpoint: limit, IsFull: false },
+          outputs: ["IsFull"],
           execute() {
             const Level = value!;
-            const Full = defect ? Level > limit : Level >= limit;
+            const IsFull = defect ? Level > limit : Level >= limit;
             return {
-              values: { Level, Limit: limit, Full },
+              values: { Level, Setpoint: limit, IsFull },
               steps: [`${Level} ${defect ? ">" : ">="} ${limit}`],
             };
           },
@@ -203,17 +209,17 @@ export function planSuite(
     case "unit-mock": {
       return {
         ...base,
-        output: "Reject",
-        signals: ["Mocked", "Mass", "Reject"],
+        output: "RejectLoad",
+        signals: ["Mocked", "Mass", "RejectLoad"],
         program: ({ value }) => ({
           inputs: {},
-          initial: { Mocked: false, Mass: 100, Reject: false },
-          outputs: ["Reject"],
+          initial: { Mocked: false, Mass: 100, RejectLoad: false },
+          outputs: ["RejectLoad"],
           execute() {
             const Mass = value ?? 100;
-            const Reject = defect ? Mass >= 100 : Mass > 100;
+            const RejectLoad = defect ? Mass >= 100 : Mass > 100;
             return {
-              values: { Mocked: value !== undefined, Mass, Reject },
+              values: { Mocked: value !== undefined, Mass, RejectLoad },
               steps: [
                 value === undefined ? "ReadMass()" : "Mock ReadMass()",
                 `${Mass} g ${defect ? ">=" : ">"} 100 g`,

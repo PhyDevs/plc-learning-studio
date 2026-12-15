@@ -1,3 +1,4 @@
+import { exercises } from "../axopen/rebuild";
 import type { Invocation, Suite, TestCase } from "../../simulation/axunit";
 import { stationCode } from "../stations";
 
@@ -10,6 +11,7 @@ function indent(text: string, spaces = 2) {
 }
 
 const blocks = {
+  "unit-axopen": "PracticeBlock",
   unit: "LabelPulse",
   "unit-fixture": "PartCounter",
   "unit-dwell": "DwellCheck",
@@ -21,6 +23,18 @@ export function implementation(suite: Suite): string {
   const { id, defect } = suite;
   const body = () => {
     switch (id) {
+      case "unit-axopen": {
+        const exercise = exercises[suite.parameter - 1];
+        const fields = exercise.variables
+          ? "\n  VAR\n" + indent(exercise.variables, 4) + "\n  END_VAR"
+          : "";
+        return `FUNCTION_BLOCK PUBLIC ${blocks[id]}
+  VAR_INPUT ${exercise.inputs.join(", ")} : BOOL; END_VAR
+  VAR_OUTPUT ${exercise.output} : BOOL; END_VAR${fields}
+
+${indent(exercise.versions[suite.revision!])}
+END_FUNCTION_BLOCK`;
+      }
       case "unit-boundary":
         return `FUNCTION PUBLIC IsFull : BOOL
   VAR_INPUT
@@ -99,12 +113,20 @@ END_FUNCTION_BLOCK`;
   return `NAMESPACE Packing\n${indent(body())}\nEND_NAMESPACE`;
 }
 
-function callArgs(suite: Suite, call: Invocation) {
-  const args = Object.entries(call.inputs).map(
-    ([name, value]) => `${name} := ${literal(value)}`,
+// The dwell block takes a scalar interval as well as a boolean field image.
+// Use the same argument list in the ST, assertion table and trace.
+function argumentsForCall(suite: Suite, call: Pick<Invocation, "inputs">) {
+  return Object.entries(
+    suite.id === "unit-dwell"
+      ? { ...call.inputs, DeltaMs: suite.period }
+      : call.inputs,
   );
-  if (suite.id === "unit-dwell") args.push(`DeltaMs := ${suite.period}`);
-  return args.join(", ");
+}
+
+function callArgs(suite: Suite, call: Invocation) {
+  return argumentsForCall(suite, call)
+    .map(([name, value]) => `${name} := ${literal(value)}`)
+    .join(", ");
 }
 
 function method(suite: Suite, test: TestCase) {
@@ -200,14 +222,18 @@ ${indent(tests.map((t) => testBody(suite, t)).join("\n\n"))}
 END_NAMESPACE`;
 }
 
-export function stimulus(suite: Suite, test: TestCase, call: Invocation) {
+export function stimulus(
+  suite: Suite,
+  test: TestCase,
+  call: Pick<Invocation, "inputs">,
+) {
   if (suite.id === "unit-boundary")
-    return `${test.value} mm / ${suite.parameter} mm`;
+    return `Level=${test.value} mm · Setpoint=${suite.parameter} mm`;
   if (suite.id === "unit-mock")
     return test.value === undefined
       ? "Nominal · 100 g"
       : `Mock · ${test.value} g`;
-  return Object.entries(call.inputs)
+  return argumentsForCall(suite, call)
     .map(([name, value]) => `${name}=${Number(value)}`)
     .join(" · ");
 }

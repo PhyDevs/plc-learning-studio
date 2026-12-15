@@ -1,3 +1,5 @@
+import { runtimePredictions } from "../../content/predictions";
+import { PredictionCheck } from "../PredictionCheck";
 import { docs, siemens } from "../../content/ax/docs";
 import { historyLimit } from "../../simulation/runtime";
 import { History } from "lucide-react";
@@ -35,6 +37,11 @@ export function RuntimeLab({ lesson, navigate }: LabProps) {
         label="Choose runtime lesson"
         first
         navigate={navigate}
+      />
+      <PredictionCheck
+        id={lesson.id}
+        trial={runtimePredictions[lesson.id]}
+        controller={controller}
       />
       <div className="transport lab-panel">
         <Playback controller={controller} />
@@ -78,19 +85,19 @@ export function RuntimeLab({ lesson, navigate }: LabProps) {
       <p className="runtime-foot">
         These IEC-style Structured Text excerpts run as predefined TypeScript
         models. No compiler or controller is connected.
-        {["ton", "tof", "tp"].includes(lesson.id) && (
+        {lesson.axTimer && (
           <>
             {" "}
-            Timer outputs update only on calls in this model. Siemens
-            System.Timer uses OnDelay, OffDelay and Pulse with signal and
-            duration.{" "}
+            This model checks expiry on invocation at elapsed time ≥ PT. The
+            exact boundary is a lab convention. Siemens System.Timer uses signal
+            and duration (LTIME).{" "}
             <a
               className="underline"
-              href={siemens + docs.timer}
+              href={siemens + docs[lesson.axTimer]}
               target="_blank"
               rel="noreferrer"
             >
-              See the AX OnDelay example
+              See the AX {lesson.axTimer} documentation
             </a>
             .
           </>

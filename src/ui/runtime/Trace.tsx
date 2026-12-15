@@ -1,3 +1,5 @@
+import { PhaseFlow } from "../PhaseFlow";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   ArrowDownToLine,
@@ -34,17 +36,30 @@ function Waveform({
   selected,
   inspect,
 }: Omit<TraceProps, "program" | "selected"> & { selected: Frame }) {
+  const plot = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(entry.contentRect.width),
+    );
+    observer.observe(plot.current!);
+    return () => observer.disconnect();
+  }, []);
   const first = history[0].at;
   const last = history[history.length - 1];
   const span = last.at + last.duration - first;
   const x = (frame: Frame) => (100 * (frame.at - first)) / span;
   // Position samples by elapsed time, including scans of unequal lengths.
+  // Reserve room for the longest millisecond label in this window. A fixed
+  // percentage alone overlaps on narrow plots as the clock gains digits.
+  const labelWidth = String(last.at).length * 7 + 8;
   const labels = new Set<number>();
   let nextLabel = 0;
   for (const frame of history) {
-    if (x(frame) >= nextLabel && x(frame) < 92) {
+    const left = (width * x(frame)) / 100;
+    if (left >= nextLabel && left + labelWidth <= width) {
       labels.add(frame.cycle);
-      nextLabel = x(frame) + 15;
+      nextLabel = left + Math.max(width * 0.15, labelWidth);
     }
   }
   return (
@@ -58,7 +73,7 @@ function Waveform({
         ))}
         <div>Time (ms)</div>
       </div>
-      <div className="plot">
+      <div ref={plot} className="plot">
         {signals.map((key, i) => {
           const readings = history.map((f) => signal(f, key));
           const max = Math.max(1, ...readings);
@@ -153,31 +168,21 @@ export function Trace(props: TraceProps) {
       </div>
       {f ? (
         <>
-          <div className="phases">
-            <div>
-              <strong>
-                <ArrowDownToLine />
-                Sample inputs
-              </strong>
-              <code>{props.sampleLabel ?? display(f.inputs)}</code>
-            </div>
-            <ChevronRight />
-            <div>
-              <strong>
-                <Cpu />
-                Execute
-              </strong>
-              <code>{f.steps.join(" → ")}</code>
-            </div>
-            <ChevronRight />
-            <div>
-              <strong>
-                <ArrowUpFromLine />
-                Publish results
-              </strong>
-              <code>{display(outputs)}</code>
-            </div>
-          </div>
+          <PhaseFlow
+            phases={[
+              {
+                title: "Sample inputs",
+                icon: ArrowDownToLine,
+                detail: props.sampleLabel ?? display(f.inputs),
+              },
+              { title: "Execute", icon: Cpu, detail: f.steps.join(" → ") },
+              {
+                title: "Publish results",
+                icon: ArrowUpFromLine,
+                detail: display(outputs),
+              },
+            ]}
+          />
           <div className="panel-title scope-heading">
             <Activity />
             Timing diagram <span>Select a scan to inspect</span>

@@ -355,8 +355,8 @@ export const incidents: Record<string, Incident> = {
       inputs: { Pulse: false },
       initial: { Pending: false, Due: false, Reports: 0 },
       outputs: ["Reports"],
-      execute({ inputs: { Pulse }, cycle, previous: { values: m } }) {
-        const Due = (cycle - 1) % 4 === 0;
+      execute({ inputs: { Pulse }, scanSinceStart, previous: { values: m } }) {
+        const Due = (scanSinceStart - 1) % 4 === 0;
         let Pending = Pulse || (v !== "incident" && Boolean(m.Pending));
         let Reports = Number(m.Reports);
         const steps = ["Capture " + Pending];

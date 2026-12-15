@@ -1,3 +1,4 @@
+import { usePathControls } from "../pathNavigation";
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowRight,
@@ -16,6 +17,7 @@ import {
   type Check as Outcome,
 } from "../../simulation/arena";
 import { verifyAx } from "../../simulation/arenaAx";
+import { Connections, ReadingButton } from "../LearningPath";
 import { useProgress } from "../../store";
 import { ScanInspector, ProjectInspector } from "./Investigator";
 import "./arena.css";
@@ -31,9 +33,10 @@ interface Props {
   navigate: (offset: number) => void;
 }
 export function Arena({ challenge: c, navigate }: Props) {
-  const { completed, toggle } = useProgress();
+  const { demonstrated, record } = useProgress();
   const index = arena.indexOf(c);
-  const solved = completed.includes(c.id);
+  const path = usePathControls(c);
+  const solved = demonstrated.includes(c.id);
   const [hints, showHints] = useState(0);
   const [hypothesis, choose] = useState<number>();
   const [fix, change] = useState<Patch>();
@@ -72,8 +75,7 @@ export function Arena({ challenge: c, navigate }: Props) {
     replay((n) => n + 1);
     setAttempt({ hypothesis, fix, results });
     showTrial(true);
-    if (!solved && hypothesis === c.cause && results.every((r) => r.passed))
-      toggle(c.id);
+    record(c.id, hypothesis === c.cause && results.every((r) => r.passed));
   }
   return (
     <div className="interactive-lab arena">
@@ -92,7 +94,7 @@ export function Arena({ challenge: c, navigate }: Props) {
               {arena.map((l, i) => (
                 <option value={i} key={l.id}>
                   {i + 1}. {l.title}
-                  {completed.includes(l.id) ? " ✓" : ""}
+                  {demonstrated.includes(l.id) ? " ✓" : ""}
                 </option>
               ))}
             </select>
@@ -100,6 +102,7 @@ export function Arena({ challenge: c, navigate }: Props) {
           <h1>{c.title}</h1>
         </div>
         <div className="lesson-actions">
+          <ReadingButton id={c.id} />
           {solved && (
             <strong>
               <Check />
@@ -109,19 +112,28 @@ export function Arena({ challenge: c, navigate }: Props) {
           <button
             className="lab-button"
             aria-label={
-              index ? "Previous challenge" : "Previous lesson in SIMATIC AX Lab"
+              path
+                ? "Previous lesson"
+                : index
+                  ? "Previous challenge"
+                  : "Previous lesson in SIMATIC AX Lab"
             }
-            onClick={() => navigate(-1)}
+            onClick={path?.previous ?? (() => navigate(-1))}
           >
             <ChevronLeft />
           </button>
-          <button className="lab-button next" onClick={() => navigate(1)}>
-            {index === arena.length - 1 ? "AxUnit Lab" : "Next challenge"}
+          <button
+            className="lab-button next"
+            onClick={path?.next ?? (() => navigate(1))}
+          >
+            {path?.label ??
+              (index === arena.length - 1 ? "AxUnit Lab" : "Next challenge")}
             <ArrowRight />
           </button>
         </div>
       </div>
       <p className="lesson-concept">{c.concept}</p>
+      <Connections lesson={c} navigate={navigate} />
       <div className="arena-brief">
         <div>
           <small>Expected behavior</small>
@@ -264,9 +276,10 @@ export function Arena({ challenge: c, navigate }: Props) {
             {passed && diagnosed && (
               <button
                 className="lab-button next mt-3"
-                onClick={() => navigate(1)}
+                onClick={path?.next ?? (() => navigate(1))}
               >
-                Continue to {arena[index + 1]?.title ?? "AxUnit Lab"}
+                Continue to{" "}
+                {path?.title ?? arena[index + 1]?.title ?? "AxUnit Lab"}
                 <ArrowRight />
               </button>
             )}

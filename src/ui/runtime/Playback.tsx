@@ -4,16 +4,25 @@ import {
   createRuntime,
   cycleTimes,
   runExample,
+  type Inputs,
   type Program,
   type Command,
 } from "../../simulation/runtime";
 
-export function useController(program: Program, commands: readonly Command[]) {
+export function useController(
+  program: Program,
+  commands: readonly Command[],
+  startEmpty = false,
+) {
   const sampleTime = commands[0].duration;
-  const [plc, setPlc] = useState(() => runExample(program, commands));
+  const [plc, setPlc] = useState(() =>
+    startEmpty
+      ? createRuntime(program).initial()
+      : runExample(program, commands),
+  );
   const [duration, setDuration] = useState(sampleTime);
   const [playing, setPlaying] = useState(false);
-  const [example, setExample] = useState(true);
+  const [example, setExample] = useState(!startEmpty);
   const [inspected, setInspected] = useState<number>();
   const frame =
     plc.history.find((f) => f.cycle === inspected) ?? plc.history.at(-1);
@@ -32,10 +41,20 @@ export function useController(program: Program, commands: readonly Command[]) {
     setInspected(undefined);
     setExample(false);
   }
-  function step(restart = false) {
+  function step(restart = false, changes?: Inputs) {
     live();
     setPlaying(false);
-    setPlc((prev) => createRuntime(program).step(prev, { duration, restart }));
+    setPlc((prev) =>
+      createRuntime(program).step(prev, { duration, restart, changes }),
+    );
+  }
+  function replay(trial: readonly Command[]) {
+    const state = runExample(program, trial);
+    live();
+    setPlaying(false);
+    setDuration(trial[0].duration);
+    setPlc(state);
+    return state;
   }
   function reset(loadExample = false) {
     setPlaying(false);
@@ -76,6 +95,7 @@ export function useController(program: Program, commands: readonly Command[]) {
     toggle,
     inspect,
     playPause,
+    replay,
   };
 }
 

@@ -13,13 +13,15 @@ interface Memory {
 interface Context {
   inputs: Inputs;
   previous: Memory;
-  cycle: number;
+  scanSinceStart: number;
   at: number;
   firstScan: boolean;
 }
 interface Execution extends Memory {
   // Ordered operations for this specific invocation.
   steps: string[];
+  // Optional ordered states observed inside one call, before publishing.
+  states?: string[];
   // A test fixture can change a field signal after the input latch.
   field?: Inputs;
 }
@@ -40,12 +42,14 @@ export interface Frame {
   inputs: Inputs;
   values: Values;
   steps: string[];
+  states?: string[];
 }
 
 export interface Runtime {
   field: Inputs;
   memory: Memory;
   cycle: number;
+  scanSinceStart: number;
   elapsed: number;
   history: readonly Frame[];
 }
@@ -62,6 +66,7 @@ export function createRuntime(program: Program): Simulation<Runtime, Command> {
       field: program.inputs,
       memory: { values: program.initial },
       cycle: 0,
+      scanSinceStart: 0,
       elapsed: 0,
       history: [],
     }),
@@ -85,13 +90,16 @@ export function createRuntime(program: Program): Simulation<Runtime, Command> {
       }
       const inputs = { ...state.field, ...changes };
       const cycle = state.cycle + 1;
+      // Periodic task schedules restart with the program. The trace number
+      // remains unique across restarts so earlier scans stay inspectable.
+      const scanSinceStart = restart ? 1 : state.scanSinceStart + 1;
       const at = state.elapsed;
-      const { steps, field, ...memory } = program.execute({
-        cycle,
+      const { steps, field, states, ...memory } = program.execute({
+        scanSinceStart,
         at,
         inputs,
         previous,
-        firstScan: restart || cycle === 1,
+        firstScan: scanSinceStart === 1,
       });
       // The model publishes the final buffered commands once per scan. Record the input
       // snapshot separately so later field changes cannot rewrite the trace.
@@ -103,9 +111,11 @@ export function createRuntime(program: Program): Simulation<Runtime, Command> {
         inputs,
         values: memory.values,
         steps,
+        ...(states && { states }),
       };
       return {
         cycle,
+        scanSinceStart,
         elapsed: at + duration,
         field: field ?? inputs,
         memory,

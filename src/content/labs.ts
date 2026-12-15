@@ -1,3 +1,4 @@
+import { axopenLessons } from "./axopen/lessons";
 import { unitLessons } from "./axunit/lessons";
 import { arena } from "./arena";
 import { axLessons } from "./ax/lessons";
@@ -27,6 +28,12 @@ export const labs: Lab[] = [
     summary:
       "Run simulated AxUnit tests, isolate function blocks and catch regressions across scans.",
     lessons: unitLessons,
+  },
+  {
+    name: "AXOpen Lab",
+    summary:
+      "Simulate ten components, reconstruct their behavior and follow 22 more ST walkthroughs.",
+    lessons: axopenLessons,
   },
 ];
 export const lessons = labs.flatMap((l) => l.lessons);

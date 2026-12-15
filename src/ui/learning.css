@@ -1,0 +1,222 @@
+.learning-path,
+.connections,
+.skill-check {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.path-toggle,
+.path-stats,
+.connections summary,
+.path-next,
+.check-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px 17px;
+  flex-wrap: wrap;
+}
+.path-toggle {
+  padding: 15px 20px 10px;
+  width: 100%;
+  color: var(--text);
+  font-weight: 650;
+  font-size: 17px;
+}
+.path-toggle svg,
+.path-toggle span:last-child,
+.stages button[aria-current],
+.connections button,
+.path-next button {
+  color: var(--accent);
+}
+.path-stats,
+.stages {
+  padding: 0 20px 15px;
+}
+.path-stats,
+.path-toggle span,
+.stages summary span,
+.stages button span,
+.path-next,
+.connections summary,
+.skill-check p {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.stages details {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+.stages summary {
+  padding: 12px 0 2px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.stages summary b {
+  margin: 0 6px;
+}
+.stages summary span {
+  margin-left: 12px;
+}
+.stages details p {
+  margin: 6px 0 12px;
+}
+.stages button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 145px 1fr auto;
+  padding: 9px 10px;
+  border-radius: 6px;
+  text-align: left;
+  color: var(--text);
+}
+.stages button:hover,
+.stages button[aria-current] {
+  background: var(--bg);
+}
+.connections {
+  margin: 0 0 14px;
+}
+.connections summary,
+.skill-check summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 550;
+}
+.connections summary {
+  gap: 3px 10px;
+}
+.connections summary::before,
+.skill-check summary::before {
+  content: "›";
+  display: inline-block;
+  color: var(--accent);
+  font: 20px/1 monospace;
+}
+.connections[open] summary::before,
+.skill-check[open] summary::before {
+  transform: rotate(90deg);
+}
+.connections summary span:first-child,
+.connections .evidence {
+  color: var(--accent);
+}
+.connections .evidence {
+  margin-left: auto;
+}
+.connections > div,
+.skill-check form {
+  padding: 2px 15px 14px;
+}
+.connections strong {
+  margin: 10px 0 4px;
+}
+.connections button,
+.path-next button {
+  text-align: left;
+  padding: 5px 0;
+}
+.connections button:hover,
+.path-next button:hover {
+  text-decoration: underline;
+}
+.path-next {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.path-next button {
+  font-size: 14px;
+  color: var(--accent);
+}
+.path-next svg {
+  flex-shrink: 0;
+}
+@media (max-width: 680px) {
+  .path-toggle,
+  .path-stats,
+  .stages {
+    padding-inline: 12px;
+    gap: 5px 10px;
+  }
+  .path-toggle span:first-of-type {
+    display: none;
+  }
+  .stages button {
+    grid-template-columns: 1fr auto;
+    gap: 3px;
+  }
+  .stages button span:first-child {
+    grid-column: span 2;
+  }
+  .connections .evidence {
+    margin-left: 0;
+  }
+  .connections summary {
+    font-size: 12px;
+  }
+}
+.skill-check summary {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--accent);
+  font-size: 14px;
+}
+.input-script {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.input-script li {
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: var(--bg);
+  font: 13px/1.5 var(--mono);
+}
+.check-inputs {
+  margin: 12px 0 0;
+  align-items: end;
+}
+.check-inputs label {
+  font-size: 13px;
+  font-weight: 550;
+}
+.check-inputs input,
+.check-inputs select {
+  display: block;
+  padding: 6px 9px;
+  margin-top: 4px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 5px;
+  height: 35px;
+  width: 120px;
+}
+.check-feedback {
+  background: var(--tint);
+  padding: 10px 12px;
+  margin-top: 12px;
+  border-radius: 7px;
+}
+.check-feedback p {
+  color: var(--text);
+  margin-top: 5px;
+}
+.exercise-goal {
+  margin: 12px 0;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-left: 2px solid var(--accent);
+}
+.exercise-goal b {
+  margin-right: 6px;
+}
+.exercise-goal span {
+  color: var(--muted);
+}

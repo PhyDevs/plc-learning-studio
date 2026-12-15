@@ -20,7 +20,7 @@ export const unitLessons: UnitLesson[] = [
     concept:
       "A carton can occupy the printer beam for several scans. The label request must pulse once. Each test calls the same function block instance repeatedly and checks Print after each call.",
     scenario:
-      "Inject the defect and run SinglePulse. Then run the suite. Find the first scan where a second label would print.",
+      "Predict which input must repeat to expose a duplicate label. Inject the defect and run SinglePulse, then run the suite. Find the first scan where a second label would print.",
     explanation:
       "A single high sample cannot distinguish an edge from a level. The second high sample can. Creating a fresh block for every call would also lose the previous beam level.",
     control: "Extra high scans",
@@ -30,7 +30,7 @@ export const unitLessons: UnitLesson[] = [
     failure:
       "Print stayed high with the carton still present. The block copied Beam and ignored Last. Test at least two consecutive high samples to detect duplicate labels.",
     detail:
-      "AxUnit-ST discovers tests in test/ alongside src/. Put test classes in a namespace. A {TestFixture} class holds the instance, and {Test} marks a public test method. Each fixture here owns its own block. Equal takes the actual value first. When an assertion fails, later assertions in that test are skipped.",
+      "AxUnit-ST discovers tests in test/ alongside src/. At least one .st file in src/ must contain a namespace. Every test class must be in a namespace. A {TestFixture} class holds the instance, and {Test} marks a public test method. Each fixture here owns its own block. Equal takes the actual value first. When an assertion fails, later assertions in that test are skipped.",
     sources: [
       ["Project layout", "layout"],
       ["Test pragma", "test"],
@@ -43,9 +43,9 @@ export const unitLessons: UnitLesson[] = [
     id: "unit-boundary",
     title: "Assert the exact limit",
     concept:
-      "A fill station issues Full at or above its setpoint. Probe one millimetre below, exactly at and one above the limit with a single parameterized test function.",
+      "A fill station reports IsFull at or above its setpoint. Probe one millimetre below, exactly at and one above the limit with a single parameterized test function.",
     scenario:
-      "Change the fill limit. Inspect the generated test arguments, inject a strict comparison and compare the three results.",
+      "Change the fill limit. Inspect the generated arguments and predict the only case that should fail. Inject a strict comparison and run the suite.",
     explanation:
       "A low and a high sample can both pass with the wrong comparator. An equality case protects the transition itself. The expected flag comes from the process requirement.",
     control: "Fill limit (mm)",
@@ -53,7 +53,7 @@ export const unitLessons: UnitLesson[] = [
     initial: 100,
     fault: "Use > instead of >=",
     failure:
-      "The fill level equals the setpoint. A strict comparison delays the Full signal until the next millimetre.",
+      "The fill level equals the setpoint. A strict comparison delays the IsFull signal until the next millimetre.",
     detail:
       "Each {Test(...)} pragma runs the public function separately. Assign every VAR_INPUT in each pragma. These labels describe the three rows in the explorer. Equal and NotEqual support BOOL, while ordering assertions require a supported type such as INT. Assert.InRange supports REAL and LREAL with a tolerance.",
     sources: [
@@ -93,7 +93,7 @@ export const unitLessons: UnitLesson[] = [
     concept:
       "An inspection station needs 30 ms of uninterrupted presence. A purpose-built block takes an explicit sample interval. The first high sample starts at zero elapsed time.",
     scenario:
-      "Inject the defect and run the suite at 10 ms. Repeat at 20 ms. Inspect the first sample that can observe the deadline.",
+      "Inject the defect and run at 10 ms. Before repeating at 20 ms, predict whether a call will land on the deadline. Identify the first qualifying sample at each cadence.",
     explanation:
       "At 10 ms a sample lands exactly on 30 ms. At 20 ms the first qualifying sample arrives at 40 ms, where both comparisons agree. Passing at one cadence leaves a boundary untested.",
     control: "Scan interval (ms)",
@@ -118,7 +118,7 @@ export const unitLessons: UnitLesson[] = [
     scenario:
       "Change the mass offset. Compare the heavy and light mocks with C_DefaultReading. Inject the defect and run all three tests.",
     explanation:
-      "A and B install independent replacements. C has no mock and reads the nominal 100 g. It catches an inclusive rejection rule that the off-limit samples miss. The browser substitutes a predefined value.",
+      "A and B install independent replacements. C has no mock and reads the nominal 100 g. It catches an inclusive rejection rule that the off-limit samples miss. In the browser trace, Mocked indicates a substituted reading and Mass records the value of ReadMass().",
     control: "Mass offset (g)",
     options: suiteParameters["unit-mock"],
     initial: 5,
@@ -182,6 +182,28 @@ export const unitLessons: UnitLesson[] = [
       ["Exit codes", "exit"],
       ["Assertion failures", "failed"],
       ["CI checks", "ci"],
+    ],
+  },
+  {
+    id: "unit-axopen",
+    title: "Test an AXOpen reconstruction",
+    concept:
+      "Exercise a small studio block inspired by one AXOpen design decision. Run the same calls against its final and intermediate implementations.",
+    scenario:
+      "Select a component, inject the intermediate design and run all three tests. Inspect the first mismatching call in case C.",
+    explanation:
+      "The first two cases cover the normal path and the first repair. The third exposes a separate lifecycle boundary. A fresh block per test prevents one trace from hiding another.",
+    control: "Reconstruction",
+    options: suiteParameters["unit-axopen"],
+    initial: 3,
+    fault: "Use the intermediate implementation",
+    failure: "Case C exposes the remaining lifecycle defect.",
+    detail:
+      "These uncompiled teaching fixtures use the studio’s AxUnit-ST 10.x conventions. Each case has a private instance and an assertion after each call. They do not execute the upstream AXOpen tests or establish toolchain compatibility with the pinned project.",
+    sources: [
+      ["Test fixtures", "fixture"],
+      ["Assert behavior", "assert"],
+      ["Function blocks", "fb"],
     ],
   },
 ];

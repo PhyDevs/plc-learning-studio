@@ -1,0 +1,178 @@
+[
+  {
+    "id": "axopen-read-axotoggletask",
+    "component": "AXOpen.Core.AxoToggleTask",
+    "title": "AxoToggleTask · Remember a mode",
+    "concept": "A station needs to retain a selected mode between requests. Separate a change of state from the work performed while that state holds.",
+    "scenario": "A maintained input calls Toggle on every visit. Why does the mode oscillate even when only one station owns it?",
+    "explanation": "Each accepted call inverts State. A recent Run qualifies the caller, it does not debounce the input. Request a target state with SwitchOn or detect the request edge at the owner."
+  },
+  {
+    "id": "axopen-read-axomomentarytask",
+    "component": "AXOpen.Core.AxoMomentaryTask",
+    "title": "AxoMomentaryTask · Follow a held request",
+    "concept": "Separate a maintained command from a latched selection. This is a PLC state abstraction with no guarantee of physical stopping.",
+    "scenario": "A maintenance request goes low while the owner skips Run for a scan. Which piece of code actually releases State?",
+    "explanation": "SwitchOff runs on the next serviced low request. The stored state cannot sample a change during an omitted visit. Explicitly test the release and the disabled path."
+  },
+  {
+    "id": "axopen-read-axosequencercontainer",
+    "component": "AXOpen.Core.AxoSequencerContainer",
+    "title": "AxoSequencerContainer · Own the sequence body",
+    "concept": "Put the step instances and their ordered calls behind a single cyclic entry point so two callers cannot accidentally maintain different step lists.",
+    "scenario": "A parent calls the container every cycle. Why might no step action run on the first successful Open?",
+    "explanation": "The inherited coordinator registers calls while configuring. Main can run before any action gate opens. Keep step instances stable and distinguish an open sequence from a permitted action."
+  },
+  {
+    "id": "axopen-read-axomessengerservice",
+    "component": "AXOpen.Messaging.AxoMessengerService",
+    "title": "AxoMessengerService · Separate routing from alarm state",
+    "concept": "A station shares a service across child devices. Distinguish storing references, serving active messages and changing the policy for new activations.",
+    "scenario": "Two messengers queue before the next Run. Can the caller assume that both occupy distinct slots?",
+    "explanation": "The shown assignment uses the selected index without incrementing it. Run resets the index to the lower bound. Two successful writes can replace the same reference. Inspect slot identities before relying on queue depth."
+  },
+  {
+    "id": "axopen-read-axologger",
+    "component": "AXOpen.Logging.AxoLogger",
+    "title": "AxoLogger · Read a bounded event history",
+    "concept": "A fault investigation needs the sender and event code as well as a message. Trace which calls produce records and what can be lost when the buffer wraps.",
+    "scenario": "A repeated low-priority message disappears, then a later fault seems to inherit a sender. Which two checks distinguish filtering from slot reuse?",
+    "explanation": "Compare the level against MinimumLevel before looking at Carret. In the four-argument overload a null sender skips the identity write. A reused slot can retain its prior identity."
+  },
+  {
+    "id": "axopen-read-ondelaytimer",
+    "component": "AXOpen.Timers.OnDelayTimer",
+    "title": "OnDelayTimer · Qualify a sustained signal",
+    "concept": "A clamp confirmation needs a continuous dwell. Trace the elapsed-time service supplied by the context and the edge memory owned by the timer.",
+    "scenario": "The input first samples high at 31 s. The next visit is at 36 s with a 5 s preset. Does skipping intermediate calls prevent expiry?",
+    "explanation": "The elapsed difference reaches the inclusive threshold at 36 s. An intervening low that was never sampled is invisible. The software observation alone cannot establish uninterrupted physical contact."
+  },
+  {
+    "id": "axopen-read-offdelaytimer",
+    "component": "AXOpen.Timers.OffDelayTimer",
+    "title": "OffDelayTimer · Challenge a delayed release",
+    "concept": "A run-on delay is meant to bridge a falling input. Inspect the particular implementation before transferring expectations from the Runtime Lab TOF.",
+    "scenario": "Use a five-second preset. Sample high, then low at 9 s and low again at 10 s. What happens on the second low visit?",
+    "explanation": "The fall records a low previous value. The next low returns FALSE before the counting branch. The fixture jumps straight to 14 s and misses the premature drop. This is a source-derived edge case to reproduce in a real test environment."
+  },
+  {
+    "id": "axopen-read-pulsetimer",
+    "component": "AXOpen.Timers.PulseTimer",
+    "title": "PulseTimer · Inspect pulse rearming",
+    "concept": "Trace the difference between a pulse timed while the input is high and an independently held pulse. An early return changes how the next trigger is recognized.",
+    "scenario": "The output has expired. After one low visit the input rises again. Will that call capture a fresh start time?",
+    "explanation": "The low branch forces output false and returns before updating the remembered high. A subsequent high can still use the old origin. Restore explicitly clears the remembered level. This reading applies to the pinned source."
+  },
+  {
+    "id": "axopen-read-axodo",
+    "component": "AXOpen.Components.Elements.AxoDo",
+    "title": "AxoDo · Publish a buffered command",
+    "concept": "A digital output can expose two different values within a call. Separate the stored command, the assigned output argument and the physical channel.",
+    "scenario": "A set task executes during Run with the previous signal false. Which value reaches oSignal on this call?",
+    "explanation": "The assignment to oSignal precedes the task actions. The task changes internal state afterwards. A later Run can publish that new command. A direct Set before Run follows a different order."
+  },
+  {
+    "id": "axopen-read-axoai",
+    "component": "AXOpen.Components.Elements.AxoAi",
+    "title": "AxoAi · Scale a measured value",
+    "concept": "Read an industrial input as a pipeline of raw span, engineering range and calibration. Trace diagnostics independently from the published measurement.",
+    "scenario": "Compare a zero raw span with zero gain. Does raising an error prevent a new scaled status in both cases?",
+    "explanation": "A zero raw span returns early and can leave the prior status visible. Zero gain activates a diagnostic but continues, so the offset can become the scaled result. Consumers need a validity policy in addition to the value."
+  },
+  {
+    "id": "axopen-read-axorecordaccesstool",
+    "component": "AXOpen.Io.AxoRecordAccessTool",
+    "title": "AxoRecordAccessTool · Arbitrate record access",
+    "concept": "An acyclic device record spans multiple PLC visits. Inspect task ownership, the shared data buffer and the distinction between valid data and a finished write.",
+    "scenario": "Both requests are pending. Which status determines whether the write task can execute on this visit?",
+    "explanation": "The write disable check observes the read task after its branch. A still-busy read blocks writing. A read completed earlier in the visit may already have released it. Inspect the ordered state changes before assuming one request per scan."
+  },
+  {
+    "id": "axopen-read-axoiocomponent",
+    "component": "AXOpen.Io.AxoIoComponent",
+    "title": "AxoIoComponent · Separate device and subordinate health",
+    "concept": "A machine module can be reachable while a subordinate channel has a fault. Follow two diagnostic tasks that share an address and keep separate state.",
+    "scenario": "A caller services the component every cycle and expects both detail records to be fresh. Which conditions actually authorize a copy?",
+    "explanation": "The owner binds both children. Each child checks its own Execute result and the diagnostic return code. Check completion and errors separately before using a cached detail field."
+  },
+  {
+    "id": "axopen-read-iaxodrive",
+    "component": "AXOpen.Components.Abstractions.Drives.IAxoDrive",
+    "title": "IAxoDrive · Separate task state from axis feedback",
+    "concept": "Distinguish three boundaries in a cyclic move request. The public interface returns a task, a wrapper copies adapter outputs and a cyclic call samples fresh feedback.",
+    "scenario": "The caller reads Done before the drive runs. Can that result already reflect feedback delivered later in the same scan?",
+    "explanation": "The wrapper copies stored values before invoking the task. The later MC call may update completion. Compare the returned argument with the task state after Run in the AxoDrive simulation."
+  },
+  {
+    "id": "axopen-read-iaxorobotics",
+    "component": "AXOpen.Components.Abstractions.Robotics.IAxoRobotics",
+    "title": "IAxoRobotics · Decouple station and robot commands",
+    "concept": "A station coordinates a sequence using common task states. Trace what the shared interface promises and where each controller introduces its own feedback.",
+    "scenario": "A movement request returns a task object. Can the caller treat the copied movement parameters as evidence that the robot arrived?",
+    "explanation": "The adapters copy the request before invoking the task. Those parameters identify the requested work. The caller must separately inspect the task and the adapter’s feedback logic. No physical arrival can be established here."
+  },
+  {
+    "id": "axopen-read-iaxovisionsensor",
+    "component": "AXOpen.Components.Abstractions.IAxoVisionSensor",
+    "title": "IAxoVisionSensor · Separate trigger and inspection result",
+    "concept": "A trigger request and an accepted part are different events. Follow the common contract through a versioned In-Sight implementation and its diagnostic fixture.",
+    "scenario": "A step advances after Trigger().IsDone(). Which part of the call proves the inspected part passed?",
+    "explanation": "The return describes task completion. The example alone cannot establish product quality. Check the matching job, result payload and application criteria before using a part disposition."
+  },
+  {
+    "id": "axopen-read-axosimaticidentcyclic",
+    "component": "AXOpen.Components.Siem.Identification.AxoSimaticIdentCyclic",
+    "title": "AxoSimaticIdentCyclic · Assemble an identification result",
+    "concept": "A reader can transfer one identifier over several input blocks. Follow ownership of the destination buffer through copy, continuation and cleanup.",
+    "scenario": "A shorter UID follows a long one. When can trailing bytes still belong to the old tag?",
+    "explanation": "Copying the first block replaces only a prefix. Cleanup follows the final block. A bounds fault returns before that cleanup. Inspect transaction state and diagnostics before consuming the buffer."
+  },
+  {
+    "id": "axopen-read-axosmartfunctionkit",
+    "component": "AXOpen.Components.Rexroth.Press.v_4_x_x.AxoSmartFunctionKit",
+    "title": "AxoSmartFunctionKit · Correlate a process command",
+    "concept": "A press controller exchanges requests and responses over repeated visits. Trace how the PLC associates a response with the request it issued.",
+    "scenario": "Inputs.Status is zero but the returned handle is from an earlier request. Does the command complete?",
+    "explanation": "Progress 302 requires a matching handle before considering status. A mismatch leaves the command waiting. Matching success can finish the command, while separate result and curve tasks still have their own lifecycles."
+  },
+  {
+    "id": "axopen-read-axoremotetask",
+    "component": "AXOpen.Core.AxoRemoteTask",
+    "title": "AxoRemoteTask · Match an asynchronous completion",
+    "concept": "The PLC must distinguish a reply for the current operation from an old completion. Follow the signature handshake without modeling any external service.",
+    "scenario": "A new invocation starts at context count 71 while DoneSignature is still 62. Why does IsInitialized alone fail to establish completion?",
+    "explanation": "The equality test compares the signature of this start with the recorded completion. Initialization and invocation counts provide different evidence. Matching signatures still require a busy task for DoneWhen to finish it."
+  },
+  {
+    "id": "axopen-read-axodataexchange",
+    "component": "AXOpen.Data.AxoDataExchange",
+    "title": "AxoDataExchange · Share a single operation task",
+    "concept": "A station creates and reads records keyed by identifier. Trace the PLC-side ownership of operation, identifier and state across multiple requests.",
+    "scenario": "A read for B arrives while a create for A is busy. Does each method queue its own command?",
+    "explanation": "Both methods delegate to the same Operation. The child captures request fields only while ready. A second call during Busy can observe the existing operation. Serialize requests in the station and retain the accepted key."
+  },
+  {
+    "id": "axopen-read-axodatapersistentexchange",
+    "component": "AXOpen.Data.AxoDataPersistentExchange",
+    "title": "AxoDataPersistentExchange · Protect startup and ownership",
+    "concept": "A station must finish its initial read before accepting a new operation. Follow the identity and context counters that arbitrate callers.",
+    "scenario": "The last caller ran at count 40. Another valid caller arrives at 42 with the operation Ready and startup complete. Will that gap release ownership?",
+    "explanation": "The normal forward comparison is strict. 40 + 2 is not less than 42. With no intervening renewal, 43 satisfies it. A counter rollback has a separate recovery branch."
+  },
+  {
+    "id": "axopen-read-axoinspector",
+    "component": "AXOpen.Inspectors.AxoInspector",
+    "title": "AxoInspector · Route a failed inspection",
+    "concept": "Separate the inspection outcome from what a station does next. Trace how a retry budget, a coordinator and the result interact.",
+    "scenario": "A failed check has NumberOfAllowedRetries equal to zero. Does CheckOverInspection immediately reject it?",
+    "explanation": "The nonzero guard prevents this predicate from declaring the budget exhausted at zero. A station still needs an explicit failure route. Inspect the coordinator and step references as well as the count."
+  },
+  {
+    "id": "axopen-read-axoinspectortask",
+    "component": "AXOpen.Inspectors.AxoInspectorTask",
+    "title": "AxoInspectorTask · Resolve competing verdicts",
+    "concept": "A completed inspection task can carry a failed, excluded or bypassed result. Track how two timer outputs and the inspection data determine the verdict.",
+    "scenario": "Pass and fail timer outputs are both true on completion. What happens to an ordinary result, and how does exclusion change the answer?",
+    "explanation": "OnDone starts from Failed and requires pass without fail. Exclusion is evaluated afterwards and can replace that result. A bypass follows its own earlier return."
+  }
+]

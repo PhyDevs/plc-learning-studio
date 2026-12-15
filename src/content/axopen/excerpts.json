@@ -1,0 +1,480 @@
+{
+  "commit": "cfc607c8f7c77992d2e66a1cfa0625af8e6bf902",
+  "license": "MIT License\n\nCopyright (c) 2022 MTS spol. s r.o. and Contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+  "snippets": {
+    "contextLookup": {
+      "path": "src/core/ctrl/src/AxoObject/AxoObject.st",
+      "first": 54,
+      "last": 69,
+      "code": "        METHOD PUBLIC GetContext : IAxoContext             \n            IF(_context <> NULL) THEN                \n                GetContext := _context;                                \n                _dg_.%X0 := FALSE;\n            ELSE\n                _dg_.%X0 := TRUE;\n                GetContext := NULL_CONTEXT;                    \n            END_IF;    \n        END_METHOD\n\n        ///<summary>\n        /// Gets context in which this object was initialized.\n        ///</summary>\n        METHOD PUBLIC GetContextUnsafe : IAxoContext\n            GetContextUnsafe := _context;\n        END_METHOD"
+    },
+    "snapshot": {
+      "path": "src/core/ctrl/src/AxoObject/AxoObject.st",
+      "first": 99,
+      "last": 104,
+      "code": "            THIS.MsgCnt := _msgCntAcc;\n            _msgCntAcc := LINT#0; \n\n            IF _isInitialized THEN\n                RETURN;\n            END_IF;"
+    },
+    "bind": {
+      "path": "src/core/ctrl/src/AxoObject/AxoObject.st",
+      "first": 125,
+      "last": 136,
+      "code": "            _context        := inParent.GetContext();                 \n            _parent         := inParent;\n            _isInitialized  := TRUE;\n            \n        END_METHOD  \n        \n        METHOD PUBLIC Run\n            VAR_INPUT\n                inParent : IAxoObject;\n            END_VAR       \n            THIS.Initialize(inParent);             \n        END_METHOD "
+    },
+    "aggregate": {
+      "path": "src/core/ctrl/src/AxoObject/AxoObject.st",
+      "first": 190,
+      "last": 208,
+      "code": "            IF(_lastMessageAggregationCycle <> _context.OpenCycleCount()) THEN\n                THIS._msgCntAcc := LINT#0;\n            END_IF;    \n\n            IF(inCount = 0) THEN\n                IF(_parent <> NULL && THIS._parent <> THIS._parent.GetParent()) THEN                    \n                    THIS._parent.AggregateMessage(inCount);\n                END_IF;    \n                RETURN;\n            END_IF;    \n            \n            THIS._msgCntAcc := inCount + THIS._msgCntAcc;    \n                      \n            IF(_parent <> NULL && THIS._parent <> THIS._parent.GetParent()) THEN\n                THIS._parent.AggregateMessage(inCount);\n            END_IF;    \n\n            _lastMessageAggregationCycle := _context.OpenCycleCount();  \n        END_METHOD    "
+    },
+    "objectRoot": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoObject/AxoObjectExample.st",
+      "first": 6,
+      "last": 13,
+      "code": "    CLASS PUBLIC MyContext EXTENDS  AXOpen.Core.AxoContext\n        VAR\n            _myObject : AxoObject;\n        END_VAR\n        METHOD PROTECTED OVERRIDE Main\n            THIS.InitializeRootObject(_myObject);            \n        END_METHOD\n    END_CLASS"
+    },
+    "parentTest": {
+      "path": "src/core/ctrl/test/AxoObject/AxoObjectTests.st",
+      "first": 56,
+      "last": 69,
+      "code": "        METHOD PUBLIC should_assign_context_upon_initialization_call\n            VAR\n                sut : REF_TO TestObject;\n                expectedIdentity : ULINT;\n            END_VAR  \n\n            // Arrange\n            sut := REF(_assign_identity_on_init);\n            expectedIdentity := THIS.GetContext().CreateIdentity() + ULINT#1;\n\n            // Act/Assert           \n            sut^.Run(THIS);\n            Assert.Equal(true, sut^.GetContext() = THIS.GetContext());            \n        END_METHOD"
+    },
+    "cycle": {
+      "path": "src/core/ctrl/src/AxoContext/AxoContext.st",
+      "first": 32,
+      "last": 50,
+      "code": "        METHOD PROTECTED ABSTRACT Main END_METHOD\n        \n            \n        METHOD PROTECTED Open : ULINT\n            _openCounter := _openCounter + ULINT#1;\n        END_METHOD    \n\n        METHOD PROTECTED Close : ULINT\n            _closeCounter := _closeCounter + ULINT#1;\n        END_METHOD\n           \n        ///<summary>\n        /// Runs the cycle of this context. This method must be called cyclically in a PLC task.\n        ///</summary>\n        METHOD PUBLIC Run\n            THIS.Open(); \n            THIS.Main();\n            THIS.Close();\n        END_METHOD   "
+    },
+    "counters": {
+      "path": "src/core/ctrl/src/AxoContext/AxoContext.st",
+      "first": 62,
+      "last": 77,
+      "code": "        METHOD PUBLIC OpenCycleCount : ULINT\n            OpenCycleCount := _openCounter;         \n        END_METHOD\n                \n        METHOD PUBLIC ClosedCycleCount : ULINT\n            ClosedCycleCount := _closeCounter;\n        END_METHOD\n\n        METHOD PUBLIC CreateIdentity : ULINT            \n            _identityCounter := _identityCounter + ULINT#1;\n            CreateIdentity := _identityCounter;\n        END_METHOD \n        \n        METHOD PUBLIC PeekIdentity : ULINT\n            PeekIdentity := _identityCounter;\n        END_METHOD"
+    },
+    "clockGuard": {
+      "path": "src/core/ctrl/src/AxoContext/AxoContext.st",
+      "first": 105,
+      "last": 119,
+      "code": "        METHOD PUBLIC InjectRtm\n            VAR_INPUT\n                inRtm : IAxoRtm;\n            END_VAR\n            _rtm := inRtm;\n        END_METHOD\n\n        METHOD PUBLIC GetRtm : IAxoRtm\n            IF(_rtc <> NULL) THEN\n                GetRtm := _rtm;\n            ELSE\n                _messenger.Activate(ULINT#1, AXOpen.Messaging.eAxoMessageCategory#ProgrammingError);\n                GetRtm := NULL_RTM;    \n            END_IF;    \n        END_METHOD"
+    },
+    "root": {
+      "path": "src/core/ctrl/src/AxoContext/AxoContext.st",
+      "first": 126,
+      "last": 131,
+      "code": "        METHOD PUBLIC InitializeRootObject\n            VAR_IN_OUT\n                inoRootObject : AxoObject;\n            END_VAR\n            inoRootObject.InitializeWithContext(THIS);\n        END_METHOD"
+    },
+    "program": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoContext/AxoContextExample.st",
+      "first": 7,
+      "last": 14,
+      "code": "    PROGRAM ProgramExample\n        VAR\n            MyContext : AxoContextExample;\n        END_VAR\n\n        MyContext.Run();\n\n    END_PROGRAM"
+    },
+    "overrideMain": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoContext/AxoContextExample.st",
+      "first": 19,
+      "last": 24,
+      "code": "    CLASS PUBLIC AxoContextExample EXTENDS AXOpen.Core.AxoContext\n        METHOD PROTECTED OVERRIDE Main\n            // Here goes all your logic for given AxoContext.\n            ;\n        END_METHOD\n    END_CLASS"
+    },
+    "services": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoContext/AxoContextExample.st",
+      "first": 37,
+      "last": 46,
+      "code": "        METHOD PROTECTED OVERRIDE Main\n            // 1. Inject services into the context (called every cycle, idempotent)\n            THIS.InjectLogger(Lgr);\n            THIS.InjectMessengerService(MsgSvc);\n\n            // 2. Set minimum log level\n            THIS.GetLogger().SetMinimumLevel(eLogLevel#Information);\n\n            // 3. Initialize root object — establishes the object tree\n            THIS.InitializeRootObject(Root);"
+    },
+    "cycleTest": {
+      "path": "src/core/ctrl/test/AxoContext/AxoContextTests.st",
+      "first": 47,
+      "last": 53,
+      "code": "        METHOD PUBLIC should_increment_counters_on_execute\n            Assert.Equal(actual := ULINT#0, expected := _context.OpenCycleCount());\n            Assert.Equal(actual := ULINT#0, expected := _context.ClosedCycleCount());\n            _context.Run();\n            Assert.Equal(actual := ULINT#1, expected := _context.OpenCycleCount());\n            Assert.Equal(actual := ULINT#1, expected := _context.ClosedCycleCount());\n        END_METHOD"
+    },
+    "invokeGap": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 171,
+      "last": 183,
+      "code": "        METHOD PROTECTED IsNewInvokeCall : BOOL\n            VAR\n                _context : IAxoContext;\n            END_VAR    \n           \n            _context := THIS.GetContext();\n                 \n            IF _context <> NULL THEN\n                IsNewInvokeCall := _openCycleCountInvoke < _context.OpenCycleCount() - ULINT#1;\n            ELSE\n                IsNewInvokeCall := FALSE;\n            END_IF;     \n        END_METHOD "
+    },
+    "invokeParent": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 230,
+      "last": 241,
+      "code": "        METHOD PUBLIC Invoke : IAxoTaskState\n            VAR_INPUT\n                inParent    :   IAxoObject;\n            END_VAR\n            VAR\n                _isNullContext : BOOL;\n                _context : IAxoContext;\n            END_VAR;\n\n            SUPER.Run(inParent);\n              \n            _context := THIS.GetContext(); "
+    },
+    "executeParent": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 328,
+      "last": 341,
+      "code": "        METHOD PUBLIC Execute : BOOL    \n            VAR_INPUT\n                inParent    :   IAxoObject;\n            END_VAR\n            VAR \n                _stateKicking : BOOL;\n                _openCycleCount : ULINT;\n                _rtmInvalid : BOOL;\n                _context : IAxoContext;\n            END_VAR\n\n            SUPER.Run(inParent);                    \n           \n            _context := THIS.GetContext(); "
+    },
+    "previous": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 220,
+      "last": 225,
+      "code": "            IF _context <> NULL THEN\n                WasExecuteCalledInPreviousPlcCycle := _openCycleCountExecute + ULINT#1 = _context.OpenCycleCount();\n            ELSE\n                WasExecuteCalledInPreviousPlcCycle := FALSE;\n            END_IF;     \n        END_METHOD "
+    },
+    "admit": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 252,
+      "last": 277,
+      "code": "            IF Status = eAxoTaskState#Done AND THIS.IsNewInvokeCall() THEN\n                Status := eAxoTaskState#Ready; \n            END_IF;\n\n            _openCycleCountInvoke := _context.OpenCycleCount();\n\n            // task should not be Invoked, if the execute method was not called in this or previous PLC cycle\n            IF Status = eAxoTaskState#Ready THEN\n                IF (THIS.IsExecuteCalledInThisPlcCycle() OR THIS.WasExecuteCalledInPreviousPlcCycle()) THEN\n                    IF(NOT IsDisabled) THEN\n                        Status := eAxoTaskState#Kicking;      \n                        _context.GetLogger().Log('<#Task invoked#>', eLogLevel#Verbose, THIS);\n                    ELSE\n                        _context.GetLogger().Log('<#Attempt to invoke disabled task#>', eLogLevel#Information, THIS);    \n                    END_IF;    \n                ELSE\n                    IF(NOT _suspendCyclicExecuteIsNotCalledCheck) THEN                                                               \n                        _cyclicExecuteIsNotCalled := TRUE;                    \n                        Status := eAxoTaskState#Error;\n                        ErrorDetails := '<#CyclicExecuteIsNotCalled#>';                     \n                    END_IF;                                         \n                END_IF;     \n            END_IF;     \n           \n            Invoke := THIS;\n        END_METHOD    "
+    },
+    "finish": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 305,
+      "last": 322,
+      "code": "        METHOD PUBLIC DoneWhen\n            VAR_INPUT\n                Condition : BOOL;\n            END_VAR\n            VAR\n                _context : IAxoContext;\n            END_VAR    \n            _context := THIS.GetContext(); \n            IF Condition AND Status = eAxoTaskState#Busy THEN \n                IF(_context = NULL) THEN\n                    _context := THIS.GetContext();\n                END_IF;        \n                _context.GetLogger().Log('<#Task done.#>', eLogLevel#Verbose, THIS);\n                Status := eAxoTaskState#Done;\n                THIS.OnDone();\n                _doneCycleCount :=  _context.OpenCycleCount();\n            END_IF;    \n        END_METHOD"
+    },
+    "duplicate": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 343,
+      "last": 353,
+      "code": "            _openCycleCount :=  _context.OpenCycleCount();\n           \n            IF NOT _suspendMultipleExecuteCallCheck THEN\n                IF _openCycleCountExecute = _openCycleCount && _openCycleCount > ULINT#0 THEN\n                    _multipleExecuteIsCalled := TRUE;                \n                    Status := eAxoTaskState#Error;\n                    ErrorDetails := '<#MultipleExecuteIsCalled#>';   \n                END_IF;                \n            END_IF;\n                       \n            _openCycleCountExecute := _openCycleCount;"
+    },
+    "restore": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 291,
+      "last": 299,
+      "code": "                _context.GetLogger().Log('<#Task restored#>', eLogLevel#Verbose, THIS);\n                _restoreCycleCount :=  _context.OpenCycleCount();\n            END_IF;    \n            Status := eAxoTaskState#Ready; \n            ErrorDetails := '';               \n\n            Restore := THIS;\n            THIS.OnRestore();\n        END_METHOD    "
+    },
+    "throw": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 429,
+      "last": 439,
+      "code": "            IF(HasErrorState) THEN\n                IF(_context = NULL) THEN\n                    _context := THIS.GetContext();\n                END_IF;      \n                Status := eAxoTaskState#Error;  \n                _context.GetLogger().Log('<#Task failed#>', eLogLevel#Error, THIS);             \n                THIS.OnError();  \n                THIS.WhileError();   \n                _errorCycleCount :=  _context.OpenCycleCount();\n            END_IF;    \n        END_METHOD    "
+    },
+    "pause": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 491,
+      "last": 516,
+      "code": "            IF THIS.Status = eAxoTaskState#Busy THEN\n                IF(_context = NULL) THEN\n                    _context := THIS.GetContext();\n                END_IF;      \n                THIS.Status := eAxoTaskState#Aborted;\n                THIS.OnAbort();\n                _abortCycleCount :=  _context.OpenCycleCount();\n            END_IF;\n        END_METHOD\n    \n        ///<summary>\n        /// Resume the execution of the task if aborted and sets its state to busy.\n        ///</summary>\n        METHOD PUBLIC Resume \n            VAR\n                _context : IAxoContext;\n            END_VAR    \n            _context := THIS.GetContext(); \n\n            IF THIS.Status = eAxoTaskState#Aborted AND NOT IsDisabled THEN\n                 \n                THIS.Status := eAxoTaskState#Busy;\n                THIS.OnResume();\n                _resumeCycleCount :=  _context.OpenCycleCount();\n            END_IF;\n        END_METHOD"
+    },
+    "start": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 370,
+      "last": 393,
+      "code": "            IF _stateKicking then \n                IF  (_openCycleCountInvoke <> _openCycleCountExecute) then\n                    IF  ((_openCycleCountInvoke + ULINT#1) <> _openCycleCountExecute) THEN            \n                        Status := eAxoTaskState#Ready;  \n                        _stateKicking := false;                          \n                    END_IF; \n                END_IF;\n            END_IF;\n\n            IF _stateKicking THEN\n                Status := eAxoTaskState#Busy; \n                _taskTimer.Restore();\n                // This null check is due to implementation of RTC in unit tests\n                IF(_context.GetRtc() <> NULL) THEN\n                    StartTimeStamp := _context.GetRtc().NowUTC();\n                END_IF;  \n                  \n                // Don't touch this, it is used for remote execs.\n                StartSignature := _openCycleCountExecute;//_context.OpenCycleCount();    \n                _context.GetLogger().Log('<#Task started.#>', eLogLevel#Verbose, THIS);                       \n                THIS.OnStart();\n                _isFirstExecutionCycle := TRUE; \n                _startCycleCount :=  _context.OpenCycleCount();\n            END_IF;    "
+    },
+    "duration": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTaskLight.st",
+      "first": 399,
+      "last": 405,
+      "code": "            Execute := Status = eAxoTaskState#Busy;\n\n            _taskTimer.OnDelay(THIS,  Execute, LT#99999D);\n\n            IF(Execute) THEN \n                Duration := _taskTimer.ElapsedTime;  \n            END_IF;  "
+    },
+    "derivedTask": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTask.st",
+      "first": 10,
+      "last": 10,
+      "code": "    CLASS PUBLIC AxoTask EXTENDS AxoTaskLight IMPLEMENTS IAxoTask, IAxoTaskState"
+    },
+    "diagnoseInvoke": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTask.st",
+      "first": 115,
+      "last": 131,
+      "code": "        METHOD PUBLIC OVERRIDE Invoke : IAxoTaskState\n            VAR_INPUT\n                inParent    :   IAxoObject;\n            END_VAR\n            VAR\n                _isNullContext : BOOL;\n                // _cyclicExecuteIsNotCalled : BOOL;\n                _context : IAxoContext;\n            END_VAR;\n            SUPER.Run(inParent);\n            _context := THIS.GetContext(); \n            _cyclicExecuteIsNotCalled := FALSE;\n            Invoke := SUPER.Invoke();\n            _messenger.Serve(THIS);            \n            _messenger.ActivateOnCondition(ULINT#1,_cyclicExecuteIsNotCalled,eAxoMessageCategory#ProgrammingError).RequireAcknowledgement();\n            Invoke := THIS;\n        END_METHOD    "
+    },
+    "commands": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTask.st",
+      "first": 158,
+      "last": 181,
+      "code": "            IF( RemoteInvoke) THEN \n                THIS.Invoke(); \n                RemoteInvoke := FALSE; \n            END_IF;\n            IF NOT _RemoteRestoreDisabled THEN\n                IF( RemoteRestore) THEN \n                    THIS.Restore(); \n                    RemoteRestore := FALSE; \n                END_IF;\n            ELSE\n                RemoteRestore := FALSE;\n            END_IF;\n            IF _RemoteAbortEnabled THEN\n                IF( RemoteAbort ) THEN \n                    THIS.Abort(); \n                    RemoteAbort := FALSE; \n                END_IF;\n            ELSE\n                RemoteAbort := FALSE;\n            END_IF;\n            IF( RemoteResume) THEN \n                THIS.Resume(); \n                RemoteResume := FALSE; \n            END_IF;"
+    },
+    "delegate": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTask.st",
+      "first": 183,
+      "last": 188,
+      "code": "            _messenger.Serve(THIS);\n            _multipleExecuteIsCalled := FALSE;\n            Execute := SUPER.Execute(inParent);\n\n            _messenger.ActivateOnCondition(ULINT#2,_multipleExecuteIsCalled,eAxoMessageCategory#ProgrammingError).RequireAcknowledgement();\n        END_METHOD    "
+    },
+    "disableRestore": {
+      "path": "src/core/ctrl/src/AxoTask/AxoTask.st",
+      "first": 201,
+      "last": 206,
+      "code": "        METHOD PUBLIC OVERRIDE SetRemoteRestoreEnabled\n            VAR_INPUT\n                inDisable : BOOL; // Input parameter to enable or disable remote restore.\n            END_VAR\n            _RemoteRestoreDisabled := inDisable; // Assign the input value to the variable.\n        END_METHOD"
+    },
+    "taskBody": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoTask/AxoTaskDocuExample.st",
+      "first": 18,
+      "last": 28,
+      "code": "        METHOD PUBLIC Execute\n            _myTask.Run(THIS);\n            // Cyclicall call of the Execute\n            IF _myTask.Execute() THEN\n                _myCounter := _myCounter + ULINT#1;\n                _myTask.DoneWhen(_myCounter = ULINT#100);\n            END_IF;\n            IF _myTask.IsDone() THEN\n                _myCounter := ULINT#0;\n            END_IF;\n        END_METHOD"
+    },
+    "taskRequest": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoTask/AxoTaskDocuExample.st",
+      "first": 38,
+      "last": 38,
+      "code": "            _myTask.Invoke();"
+    },
+    "testSetup": {
+      "path": "src/core/ctrl/test/AxoTask/AxoTaskTests.st",
+      "first": 104,
+      "last": 111,
+      "code": "        METHOD PRIVATE Initialize\n            _rtm.SetElapsed(LTIME#2s);\n            _context.InjectRtm(_rtm);\n            _rtc.SetNowUTC(LDATE_AND_TIME#2012-01-12-15:58:12.123);\n            _context.InjectRtc(_rtc);\n            _rootObject.InitializeWithContext(_context);\n            myTask.Run(_rootObject);\n        END_METHOD"
+    },
+    "expiredTest": {
+      "path": "src/core/ctrl/test/AxoTask/AxoTaskTests.st",
+      "first": 500,
+      "last": 516,
+      "code": "        METHOD PUBLIC execution_of_the_invoked_task_should_not_start_after_any_empty_cycles\n            THIS.Initialize();            \n            _context.Open();\n            _context.Close();\n\n            myTask.Invoke();\n            Assert.Equal(TRUE,THIS.Equal(eAxoTaskState#Kicking,myTask.GetState()));\n            \n            _context.Open();\n            _context.Close();\n\n\n            _context.Open();\n            Assert.Equal(FALSE ,myTask.Execute());\n            Assert.Equal(FALSE,THIS.Equal(eAxoTaskState#Busy,myTask.GetState()));\n            _context.Close();\n        END_METHOD"
+    },
+    "nextTest": {
+      "path": "src/core/ctrl/test/AxoTask/AxoTaskTests.st",
+      "first": 530,
+      "last": 541,
+      "code": "        METHOD PUBLIC execution_of_the_invoked_task_should_start_when_execute_is_called_after_invoke_in_the_next_PLC_cycle\n            THIS.Initialize();\n            _context.Open();\n            myTask.Invoke();\n            Assert.Equal(TRUE,THIS.Equal(eAxoTaskState#Kicking,myTask.GetState()));\n            _context.Close();\n\n            _context.Open();\n            Assert.Equal(TRUE ,myTask.Execute());\n            Assert.Equal(TRUE,THIS.Equal(eAxoTaskState#Busy,myTask.GetState()));\n            _context.Close();\n        END_METHOD  "
+    },
+    "duplicateTest": {
+      "path": "src/core/ctrl/test/AxoTask/AxoTaskTests.st",
+      "first": 1424,
+      "last": 1447,
+      "code": "        METHOD PUBLIC multiple_execute_call_should_change_messenger_state_to_ActiveAcknowledgeRequired\n            // Arrange/Act\n            THIS.Initialize();\n            _context.Open();\n            myTask.Execute();          \n            myTask.Execute();          \n            _context.Close();\n\n           //Assert \n            Assert.Equal(TRUE, myTask._messenger.MessengerState = eAxoMessengerState#ActiveAcknowledgeRequired);           \n        END_METHOD     \n        \n        {Test}\n        METHOD PUBLIC multiple_execute_call_should_change_messenger_code_to_2\n            // Arrange/Act\n            THIS.Initialize();\n            _context.Open();\n            myTask.Execute();          \n            myTask.Execute();          \n            _context.Close();\n\n           //Assert \n            Assert.Equal(ULINT#2, myTask._messenger.MessageCode);           \n        END_METHOD     "
+    },
+    "openSequence": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoSequencer/AxoSequencer.st",
+      "first": 96,
+      "last": 130,
+      "code": "            SUPER.SetSuspendMultipleExecuteCallCheck(TRUE);\n\n            StepForwardCommand.SetSuspendMultipleExecuteCallCheck(TRUE);\n            StepIn.SetSuspendMultipleExecuteCallCheck(TRUE);\n            StepBackwardCommand.SetSuspendMultipleExecuteCallCheck(TRUE);\n\n            IF SUPER.Execute() THEN\n                // Resets the message category requalification to default value of None at the beginning of each sequence execution to avoid unexpected message category requalifications caused by previous sequence executions.\n                _context.GetMessengerService().RequalifyDownstreamMessages(eAxoMessageCategory#None);\n                \n                IF _context = NULL THEN \n                    RETURN; \n                END_IF;         \n                _openCycleCounter := _context.OpenCycleCount();\n                CASE _coordinatorState OF\n                    AxoCoordinatorStates#Idle :\n                        _configurationFlowOrder := ULINT#0;\n                        NumberOfConfiguredSteps := ULINT#0;\n                        _coordinatorState := AxoCoordinatorStates#Configuring;\n \n                        StepForwardCommand.Run(THIS);\n                        StepIn.Run(THIS);\n                        StepBackwardCommand.Run(THIS);\n\n                    AxoCoordinatorStates#Configuring :\n                        THIS.OnBeforeSequenceStart();\n                        CurrentOrder := ULINT#1;\n                        IF(_analytics <> NULL) THEN _analytics.Restart(); END_IF;\n                        _coordinatorState := AxoCoordinatorStates#Running;\n                        _taskTimer.Restore();\n                        _context.GetLogger().Log('<#Sequence in config state :#>', AXOpen.Logging.eLogLevel#Verbose, THIS);\n                END_CASE;    \n                Open := TRUE;\n            END_IF;            \n        END_METHOD    "
+    },
+    "match": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoSequencer/AxoSequencer.st",
+      "first": 189,
+      "last": 197,
+      "code": "                IF _coordinatorState = AxoCoordinatorStates#Running && (CurrentOrder = step.GetStepOrder()) && step.IsCalledJustOnceInThisPlcCycle() THEN\n                    IF _steppingMode = eAxoSteppingMode#Continous THEN\n                        IF Enable THEN\n                            step.SetIsActive(TRUE);\n                            IF step.IsDone() THEN\n                                step.Restore();\n                            END_IF;\n                        ELSE\n                            CurrentOrder := CurrentOrder + ULINT#1;"
+    },
+    "requestStep": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoSequencer/AxoSequencer.st",
+      "first": 331,
+      "last": 342,
+      "code": "                IF RequestedStep.GetStepOrder() <> ULINT#0 AND                    \n                    _coordinatorState = AxoCoordinatorStates#Running THEN\n                    _context.GetLogger().Log('<#Step request to step :#>', AXOpen.Logging.eLogLevel#Verbose, RequestedStep);\n                    _step.DoneWhen(_step.IsBusy());\n                    _step.SetIsActive(FALSE);\n                    IF(_analytics <> NULL) THEN _analytics.UpdateAnalytics(CurrentStep); END_IF;\n                    CurrentOrder := RequestedStep.GetStepOrder();\n                    // Finalize the StepIn Command in a case of step mode\n                    StepIn.DoneWhen(_steppingMode = eAxoSteppingMode#StepByStep);\n                END_IF;\n            END_IF;\n        END_METHOD"
+    },
+    "move": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoSequencer/AxoSequencer.st",
+      "first": 301,
+      "last": 315,
+      "code": "            IF SUPER.Execute() THEN\n                IF _step.GetContext() = NULL THEN // TODO - solve uninitialized _step (as GetContext never returns NULL, this condition will not be TRUE never-ever)\n                    RETURN; \n                END_IF;       \n                IF _coordinatorState = AxoCoordinatorStates#Running THEN\n                    _context.GetLogger().Log('<#Step done :#>', AXOpen.Logging.eLogLevel#Verbose, _step);\n                    _step.DoneWhen(_step.IsBusy());\n                    IF(_analytics <> NULL) THEN _analytics.UpdateAnalytics(CurrentStep); END_IF;\n                    _step.SetIsActive(FALSE);       \n                    CurrentOrder := CurrentOrder + ULINT#1;                                      \n                    // Finalize the StepIn Command in a case of step mode\n                    StepIn.DoneWhen(_steppingMode = eAxoSteppingMode#StepByStep);\n                END_IF;\n            END_IF;\n        END_METHOD"
+    },
+    "complete": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoSequencer/AxoSequencer.st",
+      "first": 356,
+      "last": 365,
+      "code": "                IF _coordinatorState = AxoCoordinatorStates#Running THEN\n                    _step.DoneWhen(TRUE);\n                    _step.SetIsActive(FALSE);\n                    _coordinatorState := AxoCoordinatorStates#Idle;\n                    CurrentOrder := ULINT#1;\n                    SUPER.DoneWhen(_sequenceMode =eAxoSequenceMode#RunOnce);\n                    // Finalize the StepIn Command in a case of step mode\n                    StepIn.DoneWhen(_steppingMode = eAxoSteppingMode#StepByStep);\n                    THIS.OnCompleteSequence();\n                    _context.GetLogger().Log('<#Sequence completed :#>', AXOpen.Logging.eLogLevel#Verbose, THIS);"
+    },
+    "assign": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoSequencer/AxoSequencer.st",
+      "first": 404,
+      "last": 419,
+      "code": "        METHOD PRIVATE DetermineOrder : ULINT\n            VAR_INPUT\n                step : IAxoStep;\n            END_VAR   \n\n            //IF(_coordinatorState = AxoCoordinatorStates#Configuring) THEN\n                step.Restore();\n                _step := step;\n                _configurationFlowOrder := _configurationFlowOrder + ULINT#1;\n                NumberOfConfiguredSteps := _configurationFlowOrder;\n\n                step.SetStepOrder(THIS,_configurationFlowOrder);\n                IF NOT step.IsCalledJustOnceInThisPlcCycle() THEN \n                    _coordinatorState := AxoCoordinatorStates#Idle;\n                    step.SetStepOrder(THIS,ULINT#0);\n               END_IF;"
+    },
+    "taskGate": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoSequencer/AxoSequencer.st",
+      "first": 231,
+      "last": 256,
+      "code": "                IF step.GetIsActive() AND (step.IsReady() OR step.IsDone() OR _steppingMode = eAxoSteppingMode#StepByStep) THEN\n                    IF (_steppingMode = eAxoSteppingMode#Continous) THEN\n                        // Switching to step mode as the step is marked as 'SwitchToStepModeBeforeEnteringStep'\n                        _stepExecutionMode := _step.GetStepExecutionMode();\n                        IF _stepExecutionMode = eAxoStepExecutionMode#SwitchToStepModeBeforeEnteringStep THEN\n                            THIS.SetSteppingMode(eAxoSteppingMode#StepByStep);\n                            RETURN;\n                        END_IF;\n                        step.Invoke();\n                        _context.GetLogger().Log('<#Starts step :#>', AXOpen.Logging.eLogLevel#Verbose, step);\n                    // Invoke the step in a case of step mode when StepIn Command is invoked\n                    ELSIF (_steppingMode = eAxoSteppingMode#StepByStep) THEN\n                        IF StepIn.Execute() THEN\n                            IF _step.HasError() THEN\n                                _step.Restore();\n                            END_IF;\n                            step.Invoke();\n                        END_IF;\n                    END_IF;\n                END_IF;\n\n                Execute := step.Execute();\n                IF step.HasError() THEN\n                    _coordinatorState := AxoCoordinatorStates#Idle;                   \n                    SUPER.ThrowWhen(step.HasError(), System.Strings.Concat('<#Check that steps are unique and properly configured.#> : ', ToString(step.GetStepOrder()), ' - ', step.GetStepDescription()));  \n                END_IF;"
+    },
+    "sequenceFields": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoSequencer/AxoSequencerDocuExample.st",
+      "first": 5,
+      "last": 17,
+      "code": "    CLASS AxoSequencerDocuExample EXTENDS  AXOpen.Core.AxoObject\n        VAR PUBLIC\n            _mySequencer : AXOpen.Core.AxoSequencer;\n            _step_1 : AxoStep;\n            _step_2 : AxoStep;\n            _step_3 : AxoStep;\n            _myCounter : ULINT;\n        END_VAR\n    \n        //<Initialize>\n        METHOD PUBLIC Initialize\n            _mySequencer.Run(THIS);\n        END_METHOD"
+    },
+    "sequenceRun": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoSequencer/AxoSequencerDocuExample.st",
+      "first": 20,
+      "last": 47,
+      "code": "        METHOD PUBLIC Execute\n            //<Open>\n            THIS.Initialize();    \n            IF _mySequencer.Open() THEN\n                //All sequence logic needs to be placed inside the condition\n                _myCounter := _myCounter + ULINT#1;\n\n                IF _step_1.Execute(_mySequencer) THEN\n                    IF (_myCounter > ULINT#50) THEN\n                        _mySequencer.MoveNext();\n                    END_IF;\n                END_IF;\n\n                IF _step_2.Execute(_mySequencer) THEN\n                    IF (_myCounter > ULINT#100) THEN\n                        _mySequencer.MoveNext();\n                    END_IF;\n                END_IF;\n\n                IF _step_3.Execute(_mySequencer) THEN\n                    IF (_myCounter > ULINT#150) THEN\n                        _myCounter := ULINT#0;\n                        _mySequencer.CompleteSequence();\n                    END_IF;\n                END_IF;\n            END_IF;\n            //</Open>\n        END_METHOD   "
+    },
+    "stepEnable": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoSequencer/AxoSequencerDocuExample.st",
+      "first": 62,
+      "last": 79,
+      "code": "                IF _step_2.Execute(coord := _mySequencer, Enable := _myCounter <= ULINT#20) THEN\n                    _myCounter := _myCounter + ULINT#1;\n                    IF _myCounter = ULINT#20 THEN\n                        // Jumping to step 1. As it is jumping backwards, the execution of step 1\n                        // is going to be started in the next context cycle.\n                        _mySequencer.RequestStep(_step_1);\n                    END_IF;\n                END_IF;\n            //</EnableStep>\n\n            //<FullStep>\n                IF _step_3.Execute(coord := _mySequencer, Enable := TRUE, Description := '<#Process data#>' ) THEN\n                    _myCounter := _myCounter + ULINT#1;\n                    IF (_myCounter MOD ULINT#7) = ULINT#0 THEN\n                        // Finalize the sequence and initiate the execution from the first step.\n                        _mySequencer.CompleteSequence();\n                    END_IF;\n                END_IF;"
+    },
+    "disabledTest": {
+      "path": "src/core/ctrl/test/AxoCoordination/AxoSequencerTests.st",
+      "first": 520,
+      "last": 531,
+      "code": "        METHOD PUBLIC Disabled_step_should_be_skipped_even_when_it_is_in_the_order_of_the_execution\n            THIS.PrepareSequence();\n\n            // Steps are configured, so the first Enabled step should execute\n            _context.Open();\n            _sequencer.Open();\n            Assert.Equal(ULINT#1,_sequencer.CurrentOrder);\n            Assert.Equal(FALSE,_step_1.Execute(_sequencer,FALSE));\n            Assert.Equal(ULINT#2,_sequencer.CurrentOrder);\n            Assert.Equal(TRUE,_step_2.Execute(_sequencer,TRUE));\n            Assert.Equal(FALSE,_step_3.Execute(_sequencer,TRUE));  \n        END_METHOD"
+    },
+    "prepare": {
+      "path": "src/core/ctrl/test/AxoCoordination/AxoSequencerTests.st",
+      "first": 99,
+      "last": 122,
+      "code": "        METHOD PRIVATE InitializeSequence\n            // _rootObject.InitializeWithContext(_context);\n            _context.InitializeRootObject(_rootObject);\n            _context.Open();\n            _sequencer.Run(_rootObject);\n        END_METHOD\n       \n        METHOD PRIVATE InvokeSequence\n            THIS.InitializeSequence();\n            // _step_1.Initialize(_rootObject);\n            // _step_2.Initialize(_rootObject);\n            // _step_3.Initialize(_rootObject);        \n            _sequencer.Invoke();\n        END_METHOD\n       \n        METHOD PRIVATE PrepareSequence\n            THIS.InvokeSequence();\n\n            _sequencer.Open();\n            _step_1.Execute(_sequencer);\n            _step_2.Execute(_sequencer);\n            _step_3.Execute(_sequencer);           \n            _context.Close();\n        END_METHOD"
+    },
+    "configTest": {
+      "path": "src/core/ctrl/test/AxoCoordination/AxoSequencerTests.st",
+      "first": 272,
+      "last": 292,
+      "code": "        METHOD PUBLIC no_step_should_be_executed_when_configuring\n            THIS.InvokeSequence();\n            _sequencer.Open();\n            // Configuring steps no step should execute\n            Assert.Equal(TRUE, THIS.EqualAxoCoordinatorStates(AxoCoordinatorStates#Configuring , _sequencer.GetCoordinatorState()));\n            Assert.Equal(FALSE,_step_1.Execute(_sequencer));\n            Assert.Equal(FALSE,_step_2.Execute(_sequencer));\n            Assert.Equal(FALSE,_step_3.Execute(_sequencer));           \n        END_METHOD\n\n        {Test}        \n        METHOD PUBLIC Execute_should_return_true_when_the_step_is_executing\n            THIS.PrepareSequence();\n\n            _context.Open();\n            _sequencer.Open();\n            // Steps are configured first step should execute\n            Assert.Equal(TRUE , _step_1.Execute(_sequencer));\n            Assert.Equal(FALSE, _step_2.Execute(_sequencer));\n            Assert.Equal(FALSE, _step_3.Execute(_sequencer));  \n        END_METHOD"
+    },
+    "order": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoStep/AxoStep.st",
+      "first": 48,
+      "last": 56,
+      "code": "        METHOD PUBLIC SetStepOrder\n            VAR_INPUT\n                coord : IAxoCoordinator;\n                StepOrder : ULINT;\n            END_VAR;\n            IF coord <> NULL AND coord.GetCoordinatorState() = AxoCoordinatorStates#Configuring OR StepOrder = ULINT#0 THEN\n                Order := StepOrder;\n            END_IF;\n        END_METHOD"
+    },
+    "stepArgs": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoStep/AxoStep.st",
+      "first": 90,
+      "last": 98,
+      "code": "        METHOD PUBLIC Execute : BOOL\n            VAR_INPUT\n                coord : IAxoCoordinator;                \n                Enable : BOOL;\n                Description : STRING[120];\n            END_VAR\n            Descr := Description;\n            Execute := THIS.ExecuteInternal(coord,Enable);\n        END_METHOD"
+    },
+    "simpleStep": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoStep/AxoStep.st",
+      "first": 68,
+      "last": 73,
+      "code": "        METHOD PUBLIC Execute : BOOL\n            VAR_INPUT\n                coord : IAxoCoordinator;                \n            END_VAR\n            Execute := THIS.ExecuteInternal(coord,TRUE);\n        END_METHOD"
+    },
+    "history": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoStep/AxoStep.st",
+      "first": 124,
+      "last": 136,
+      "code": "            SUPER.Run(coord);\n            IF _context = NULL THEN\n                _context := THIS.GetContext();\n            END_IF;\n\n            THIS._suspendMultipleExecuteCallCheck := FALSE;\n\n            IF _context <> NULL THEN \n                _currentlyOpenCycleCount := _context.OpenCycleCount();\n                _isCalledJustOnceInThisPlcCycle:= _openCycleCount = _currentlyOpenCycleCount - ULINT#1;\n                _multipleStepCallInThisPlcCycle := _openCycleCount >= _currentlyOpenCycleCount; // TODO: We will need to message this, when messaging ready.            \n                _noStepCallInPreviousPlcCycle := _openCycleCount < _currentlyOpenCycleCount - ULINT#1; // TODO: We will need to message this, when messaging ready.            \n                _openCycleCount := _currentlyOpenCycleCount;"
+    },
+    "dispatch": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoStep/AxoStep.st",
+      "first": 149,
+      "last": 156,
+      "code": "            Sequencer ?= coord;            \n            SequencerContainer ?= coord;\n            IF(Sequencer <> NULL) THEN \n                // Sequencer^.SetSuspendMultipleExecuteCallCheck(TRUE);  // moved to Sequencer.Open\n                ExecuteInternal := Sequencer^.Execute(THIS, Enable);\n            ELSIF (SequencerContainer <> NULL) THEN\n                ExecuteInternal := SequencerContainer^.Execute(THIS, Enable);   \n            END_IF;"
+    },
+    "entry": {
+      "path": "src/core/ctrl/src/AxoCoordination/AxoStep/AxoStep.st",
+      "first": 211,
+      "last": 213,
+      "code": "        METHOD PUBLIC IsFirstEntryToStep : BOOL \n            IsFirstEntryToStep := THIS.IsFirstExecutionCycle(); // Utilizes IsFirstExecutionCycle method.\n        END_METHOD"
+    },
+    "descriptionTest": {
+      "path": "src/core/ctrl/test/AxoCoordination/AxoStepTests.st",
+      "first": 144,
+      "last": 165,
+      "code": "        METHOD PUBLIC step_description_should_be_assigned_via_the_argument\n            THIS.Initialize();\n            _context.Open();\n            _sequencer.Invoke();\n            _sequencer.Open();\n            _stepOne.Execute(_sequencer,'StepOne');            \n            _stepTwo.Execute(_sequencer,TRUE,'StepTwo');            \n            _stepThree.Execute(_sequencer,FALSE,'StepThree');             \n\n            AxOpenCoreAssert.Equal('StepOne', _stepOne.Descr);\n            AxOpenCoreAssert.Equal('StepTwo', _stepTwo.Descr);\n            AxOpenCoreAssert.Equal('StepThree', _stepThree.Descr);\n            _context.Close();\n\n            _context.Open();\n            _stepOne.Execute(_sequencer);            \n            _stepTwo.Execute(_sequencer);            \n            _stepThree.Execute(_sequencer);             \n            AxOpenCoreAssert.Equal('StepOne', _stepOne.Descr);\n            AxOpenCoreAssert.Equal('StepTwo', _stepTwo.Descr);\n            AxOpenCoreAssert.Equal('StepThree', _stepThree.Descr);\n            _context.Close();"
+    },
+    "orderTest": {
+      "path": "src/core/ctrl/test/AxoCoordination/AxoStepTests.st",
+      "first": 124,
+      "last": 141,
+      "code": "        METHOD PUBLIC GetStepOrder_should_should_return_correct_order_of_steps\n            THIS.Initialize();\n            _context.Open();\n            _sequencer.Invoke();\n            _sequencer.Open();\n            _stepOne.Execute(_sequencer);            \n            _stepTwo.Execute(_sequencer);            \n            _stepThree.Execute(_sequencer);            \n            Assert.Equal(TRUE , THIS.Equal(AxoCoordinatorStates#Configuring , _sequencer.GetCoordinatorState()));\n            _context.Close();\n            \n            _context.Open();\n            _sequencer.Open();\n            Assert.Equal(ULINT#1, _stepOne.GetStepOrder());\n            Assert.Equal(ULINT#2, _stepTwo.GetStepOrder());\n            Assert.Equal(ULINT#3, _stepThree.GetStepOrder());\n            Assert.Equal(TRUE , THIS.Equal(AxoCoordinatorStates#Running , _sequencer.GetCoordinatorState()));\n        END_METHOD"
+    },
+    "requiredHooks": {
+      "path": "src/core/ctrl/src/AxoComponent/AxoComponent.st",
+      "first": 48,
+      "last": 56,
+      "code": "        METHOD PUBLIC ABSTRACT Restore \n        END_METHOD\n\n        ///<summary>\n\t\t/// Custom logic for manual control of the AxoComponent.\n\t\t///\tThis method must be implemented in derived class.\n        ///</summary>   \n        METHOD PROTECTED ABSTRACT ManualControl\n        END_METHOD"
+    },
+    "manual": {
+      "path": "src/core/ctrl/src/AxoComponent/AxoComponent.st",
+      "first": 12,
+      "last": 20,
+      "code": "        METHOD PUBLIC FINAL ActivateManualControl \n            IF THIS._context <> NULL THEN\n                 _manualControlContextCycle := _context.OpenCycleCount();\n                THIS.ManualControl();\n            ELSE\n                _context := THIS.GetContext();\n                _manualControlContextCycle := ULINT#0;        // TODO: some message should inform about this issue\n            END_IF;  \n        END_METHOD"
+    },
+    "eligibility": {
+      "path": "src/core/ctrl/src/AxoComponent/AxoComponent.st",
+      "first": 26,
+      "last": 43,
+      "code": "        METHOD PUBLIC FINAL IsManuallyControllable: BOOL \n           //[INLINE]THIS.CheckIfManualControlIsActivated();            \n            VAR\n                _myContextCycleCount : ULINT;\n            END_VAR\n            IF THIS._context <> NULL THEN\n                _myContextCycleCount := _context.OpenCycleCount();\n                //When component.Service() is called \"before\" invoking its task _serviceContextCycle is equal to GetContext().OpenCycleCount()\n                _isManuallyControllable := _manualControlContextCycle = _myContextCycleCount OR \n                //When component.Service() is called \"after\" invoking its task (_serviceContextCycle + 1) is equal to GetContext().OpenCycleCount()\n                                (_manualControlContextCycle + ULINT#1) = _myContextCycleCount;        \n            ELSE\n                _context := THIS.GetContext();\n                _isManuallyControllable := FALSE;              // TODO: some message should inform about this issue\n                _myContextCycleCount := ULINT#0;\n            END_IF;  \n            IsManuallyControllable := _isManuallyControllable;\n        END_METHOD"
+    },
+    "refresh": {
+      "path": "src/core/ctrl/src/AxoComponent/AxoComponent.st",
+      "first": 68,
+      "last": 91,
+      "code": "        METHOD PUBLIC OVERRIDE Run\n            VAR_INPUT\n                inParent : IAxoObject;\n            END_VAR    \n\n            VAR\n                _myContextCycleCount : ULINT;\n            END_VAR\n\n            SUPER.Run(inParent);\n\n            //[INLINE]THIS.CheckIfManualControlIsActivated();            \n            IF THIS._context <> NULL THEN\n                _myContextCycleCount := _context.OpenCycleCount();\n                //When component.Service() is called \"before\" invoking its task _serviceContextCycle is equal to GetContext().OpenCycleCount()\n                _isManuallyControllable := _manualControlContextCycle = _myContextCycleCount OR \n                //When component.Service() is called \"after\" invoking its task (_serviceContextCycle + 1) is equal to GetContext().OpenCycleCount()\n                                (_manualControlContextCycle + ULINT#1) = _myContextCycleCount;      \n            ELSE\n                _context := THIS.GetContext();\n                _isManuallyControllable := FALSE;              // TODO: some message should inform about this issue\n                _myContextCycleCount := ULINT#0;\n            END_IF;  \n        END_METHOD    "
+    },
+    "hooks": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoComponent/AxoComponentExample.st",
+      "first": 8,
+      "last": 19,
+      "code": "    CLASS PUBLIC AxoComponentExample EXTENDS AXOpen.Core.AxoComponent  \n        METHOD PUBLIC OVERRIDE Restore\n            // Reset component state to initial values.\n            // Called when the component needs to be returned to a known-good state.\n            Status.SomeStatusValue1 := REAL#45.3;\n            Status.SomeStatusValue2 := DINT#46587;\n        END_METHOD\n        METHOD PROTECTED OVERRIDE ManualControl\n            // Propagate manual control to sub-components.\n            // Called automatically when ActivateManualControl() is invoked.\n            ;\n        END_METHOD"
+    },
+    "process": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoComponent/AxoComponentExample.st",
+      "first": 21,
+      "last": 38,
+      "code": "        METHOD PUBLIC Run\n            VAR_INPUT \n                inReal : REAL;\n                inDint : DINT;\n            END_VAR\n            VAR_OUTPUT\n                outReal : REAL;\n                outDint : DINT;\n            END_VAR\n\n\n            // Place the custom logic here.\n            Status.SomeStatusValue1  := Status.SomeStatusValue1  * inReal;\n            Status.SomeStatusValue2 := Status.SomeStatusValue2 + inDint;\n\n            outReal := Status.SomeStatusValue1;\n            outDint := Status.SomeStatusValue2;\n        END_METHOD "
+    },
+    "componentRun": {
+      "path": "src/showcase/app/src/core/AXOpen.AxoComponent/AxoComponentExample.st",
+      "first": 212,
+      "last": 224,
+      "code": "        METHOD PUBLIC Execute   \n            // The `Initialize()` method must be called before any other method.\n            MyComponent.Run(THIS);\n            // Example of the activation of the manual control. \n            IF ActivateManualControl THEN\n                MyComponent.ActivateManualControl();\n            END_IF;\n            // Calling the main method `Run` with respective input and output variables. \n            MyComponent.Run(inReal :=  inHwReal,\n                            inDint :=  inHwDint,\n                            outReal => outHwReal,\n                            outDint => outHwDint);\n        END_METHOD"
+    },
+    "cylinderBase": {
+      "path": "src/components.pneumatics/ctrl/src/AxoCylinder.st",
+      "first": 16,
+      "last": 16,
+      "code": "    CLASS AxoCylinder EXTENDS AXOpen.Core.AxoComponent"
+    },
+    "cylinderRestore": {
+      "path": "src/components.pneumatics/ctrl/src/AxoCylinder.st",
+      "first": 180,
+      "last": 184,
+      "code": "        METHOD PUBLIC OVERRIDE Restore \n            _MoveOutTask.Restore();\n            _MoveInTask.Restore();\n            _StopTask.Restore();\n        END_METHOD        "
+    },
+    "cylinderTest": {
+      "path": "src/components.pneumatics/ctrl/test/CylinderTests.st",
+      "first": 107,
+      "last": 122,
+      "code": "        METHOD PUBLIC MoveHome    \n            THIS.Init();  \n\n            context.Open();                                                              \n            cylinder.MoveIn();\n            context.InitializeRootObject(cylinderParent);\n            cylinder.Run(cylinderParent, _homeSensor, _workSensor, _moveHomeSignal, _moveWorkSignal);  \n            context.Close();                          \n                \n            AxUnit.Assert.Equal(FALSE, cylinder.MoveOutSignal);   \n            AxUnit.Assert.Equal(FALSE, cylinder._MoveOutTask.IsBusy());   \n            AxUnit.Assert.Equal(FALSE, cylinder.MoveOut().IsBusy());   \n            AxUnit.Assert.Equal(TRUE, cylinder.MoveInSignal);   \n            AxUnit.Assert.Equal(TRUE, cylinder._MoveInTask.IsBusy());   \n            AxUnit.Assert.Equal(TRUE, cylinder.MoveIn().IsBusy());   \n        END_METHOD"
+    },
+    "serve": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 50,
+      "last": 59,
+      "code": "        METHOD PUBLIC Serve \n            VAR_INPUT\n                inObject : IAxoObject;\n            END_VAR  \n           \n            SUPER.Run(inObject);\n            _context := THIS.GetContext();\n            IF(NOT THIS.IsValid()) THEN\n                RETURN;\n            END_IF;    "
+    },
+    "propagate": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 90,
+      "last": 97,
+      "code": "            IF((THIS.MessengerState = eAxoMessengerState#ActiveAlreadyAcknowledged ||\n                THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeRequired ||\n                THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeNotRequired) \n                && Category >= eAxoMessageCategory#Warning) THEN\n                THIS.AggregateMessage(LINT#1);            \n            END_IF;    \n \n        END_METHOD"
+    },
+    "stale": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 69,
+      "last": 83,
+      "code": "            IF THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeRequired OR \n               THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeNotRequired OR \n               THIS.MessengerState = eAxoMessengerState#ActiveAlreadyAcknowledged THEN\n                IF _context.OpenCycleCount() = ULINT#0 OR  _context.GetRtc().NowUTC() = LDATE_AND_TIME#1970-01-01-00:00:00.000 THEN\n                    THIS.MessengerState := eAxoMessengerState#InvalidImplementation;\n                    THIS.Category := eAxoMessageCategory#ProgrammingError;\n                END_IF;\n                IF _context.OpenCycleCount() - ActiveContextCount > UINT#1 THEN\n                    THIS.Deactivate(MessageCode, THIS.ToLogLevel(Category));\n                END_IF;\n            END_IF;   \n\n            IF AcknowledgeRequest THEN\n                THIS.Acknowledge(MessageCode);\n            END_IF;"
+    },
+    "rise": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 119,
+      "last": 137,
+      "code": "            IF _context.GetMessengerService().IsSuspended() THEN\n                RETURN;\n            END_IF;\n                            \n            IF _messageCode = ULINT#0 THEN\n                RETURN;\n            END_IF;\n\n            _category := inCategory;\n                       \n            // \"Complete new\" activation\n            IF THIS.MessengerState = eAxoMessengerState#Idle AND MessageCode = ULINT#0  \n               AND ActiveContextCount = ULINT#0 THEN                \n                Risen := _context.GetRtc().NowUTC();\n                Fallen := LDATE_AND_TIME#1970-01-01-00:00:00.000;\n                Acknowledged := LDATE_AND_TIME#1970-01-01-00:00:00.000;\n                _context.GetLogger().Log(RISE_SIGNATURE, THIS.ToLogLevel(_category), THIS, _messageCode);\n                MessageCode := _messageCode;\n                Category := _category;"
+    },
+    "renew": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 165,
+      "last": 179,
+      "code": "            IF MessageCode = _messageCode THEN\n                ActiveContextCount := _context.OpenCycleCount();\n                IF ActiveContextCount = ULINT#0 OR Risen = LDATE_AND_TIME#1970-01-01-00:00:00.000 THEN\n                    THIS.MessengerState := eAxoMessengerState#InvalidImplementation;\n                    THIS.Category := eAxoMessageCategory#ProgrammingError;\n                    RETURN;\n                END_IF;\n                IF THIS.MessengerState <> eAxoMessengerState#ActiveAlreadyAcknowledged THEN\n                    IF AcknowledgementRequired THEN\n                        THIS.MessengerState := eAxoMessengerState#ActiveAcknowledgeRequired;\n                    ELSE\n                        THIS.MessengerState := eAxoMessengerState#ActiveAcknowledgeNotRequired;\n                    END_IF;\n                END_IF;\n            END_IF;"
+    },
+    "condition": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 202,
+      "last": 216,
+      "code": "        METHOD PUBLIC ActivateOnCondition : AXOpen.Messaging.Static.IAxoMessageProperties\n            VAR_INPUT\n                _messageCode : ULINT;\n                _condition : BOOL;\n                _category : eAxoMessageCategory;\n            END_VAR\n\n            ActivateOnCondition := THIS;\n\n            IF _condition THEN\n                ActivateOnCondition := THIS.Activate(_messageCode,_category);                    \n            ELSE\n                THIS.Deactivate(_messageCode, THIS.ToLogLevel(_category));        \n            END_IF;\n        END_METHOD   "
+    },
+    "fall": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 254,
+      "last": 272,
+      "code": "            IF THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeRequired OR \n               THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeNotRequired OR \n               THIS.MessengerState = eAxoMessengerState#ActiveAlreadyAcknowledged THEN \n                IF  MessageCode = _messageCode THEN\n                    ActiveContextCount := ULINT#0;\n                    Fallen := _context.GetRtc().NowUTC();     \n                    _context.GetLogger().Log(FALL_SIGNATURE, _logLevel, THIS, _messageCode);                       \n                    IF THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeRequired THEN\n                        THIS.MessengerState := eAxoMessengerState#InactiveWaitingForAcknowledge;\n                    ELSIF THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeNotRequired THEN\n                        THIS.MessengerState := eAxoMessengerState#Idle;\n                        MessageCode := ULINT#0;\n                    ELSIF THIS.MessengerState = eAxoMessengerState#ActiveAlreadyAcknowledged THEN\n                        THIS.MessengerState := eAxoMessengerState#Idle;\n                        MessageCode := ULINT#0;\n                    END_IF;\n                END_IF;\n            END_IF;\n        END_METHOD   "
+    },
+    "acknowledge": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 290,
+      "last": 311,
+      "code": "            IF NOT AcknowledgementRequired THEN\n                RETURN;\n            END_IF;\n\n            IF _messageCode = ULINT#0 THEN\n                RETURN;\n            END_IF;\n            \n            IF MessageCode = _messageCode THEN\n                IF THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeRequired THEN\n                    THIS.MessengerState := eAxoMessengerState#ActiveAlreadyAcknowledged; \n                END_IF;\n\n                IF THIS.MessengerState = eAxoMessengerState#InactiveWaitingForAcknowledge THEN\n                    THIS.MessengerState := eAxoMessengerState#Idle;\n                    MessageCode := ULINT#0;\n                END_IF;\n\n                AcknowledgeRequest := FALSE;\n                Acknowledged := _context.GetRtc().NowUTC();\n            END_IF;\n        END_METHOD    "
+    },
+    "requireAck": {
+      "path": "src/core/ctrl/src/AxoMessaging/Static/AxoMessenger.st",
+      "first": 350,
+      "last": 356,
+      "code": "        METHOD PUBLIC RequireAcknowledgement : AXOpen.Messaging.Static.IAxoMessageProperties\n            AcknowledgementRequired := TRUE;\n            IF THIS.MessengerState = eAxoMessengerState#ActiveAcknowledgeNotRequired THEN\n                THIS.MessengerState := eAxoMessengerState#ActiveAcknowledgeRequired;\n            END_IF;            \n            RequireAcknowledgement := THIS;\n        END_METHOD"
+    },
+    "messageCall": {
+      "path": "src/showcase/app/src/core/AXOpen.Messaging/AxoStaticMessengerDocuExample.st",
+      "first": 87,
+      "last": 98,
+      "code": "        METHOD PUBLIC Execute\n            _rootObject.Run(THIS);\n            //<Activate>\n            _messenger1.Serve(_rootObject);    \n            IF _messenger1condition THEN\n                _messenger1.Activate(_messenger1code,eAxoMessageCategory#Error);\n            END_IF;\n            //</Activate>\n\n            //<ActivateOnCondition>\n            _messenger2.Serve(_rootObject);    \n            _messenger2.ActivateOnCondition(_messenger2code,_messenger2condition,eAxoMessageCategory#Warning).RequireAcknowledgement();"
+    },
+    "warningTest": {
+      "path": "src/core/ctrl/test/AxoMessaging/Static/AxoMessaging_UnitTests.st",
+      "first": 993,
+      "last": 1017,
+      "code": "        METHOD PUBLIC message_of_warning_category_should_require_acknowledgement_when_overriden\n            VAR\n                expMessage : TestMessage;\n            END_VAR\n            //--Arrange\n            expMessage.Category := eAxoMessageCategory#Warning;\n \n            //--Act\n            //1st-PLC cycle: Rising of the message\n            _suti.Open();\n            _suti.InitializeRootObject( _suti._object);\n            _suti._object._messenger.Serve(_suti._object);\n            _suti._object._messenger.ActivateOnCondition(UINT#1,TRUE,expMessage.Category).RequireAcknowledgement();\n            _suti.Close();\n            //2nd-PLC cycle: Falling of the message\n            _suti.Open();\n            _suti._object._messenger.Serve(_suti._object);\n            _suti._object._messenger.ActivateOnCondition(UINT#1,FALSE,expMessage.Category);\n            _suti.Close();\n\n            //--Assert\n            Assert.Equal(FALSE, _suti._object._messenger.IsActive());\n            Assert.Equal(TRUE, _suti._object._messenger.AcknowledgementRequired);\n\n        END_METHOD"
+    }
+  }
+}

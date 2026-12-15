@@ -139,6 +139,20 @@ describe("IEC timer examples", () => {
     call(20, false);
     expect(call(40, true)).toEqual([true, 0]);
   });
+  it("samples TP expiry on the first scan past a non-aligned preset", () => {
+    const plc = controller("tp");
+    for (let i = 0; i < 4; i++) plc.step({ Signal: i === 0 }, 15);
+    expect(
+      plc
+        .state()
+        .history.map((f) => [f.at, f.values["Delay.Q"], f.values["Delay.ET"]]),
+    ).toEqual([
+      [0, true, 0],
+      [15, true, 15],
+      [30, true, 30],
+      [45, false, 0],
+    ]);
+  });
   it("uses elapsed simulation time including changes of cycle time", () => {
     const plc = controller("ton");
     plc.step({ Signal: true }, 15);
@@ -185,6 +199,17 @@ describe("task scheduling and lifecycle", () => {
     });
     expect(plc.step()).toEqual({ State: 2, Filling: false, Ready: true });
     expect(plc.step({ Bottle: false }).State).toBe(0);
+  });
+  it("keeps filling after early bottle removal because state 1 only tests Full", () => {
+    const plc = controller("sequence");
+    plc.step({ Bottle: true });
+    expect(plc.step({ Bottle: false })).toEqual({
+      State: 1,
+      Filling: true,
+      Ready: false,
+    });
+    expect(plc.step({ Full: true }).State).toBe(2);
+    expect(plc.step().State).toBe(0);
   });
   it("runs startup once per boot and retains only Total on a warm restart", () => {
     const plc = controller("startup");

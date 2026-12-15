@@ -138,8 +138,8 @@ export const programs = {
     inputs: { Sensor: false },
     initial: { Fast: false, Slow: false, SlowDue: false },
     outputs: ["Fast", "Slow"],
-    execute({ cycle, inputs, previous }) {
-      const SlowDue = (cycle - 1) % 4 === 0;
+    execute({ scanSinceStart, inputs, previous }) {
+      const SlowDue = (scanSinceStart - 1) % 4 === 0;
       const Fast = inputs.Sensor;
       const Slow = SlowDue ? inputs.Sensor : Boolean(previous.values.Slow);
       return {

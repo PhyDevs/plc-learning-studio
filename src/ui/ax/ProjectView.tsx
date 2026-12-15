@@ -86,18 +86,29 @@ function Listing({ entry }: { entry: Entry }) {
   );
 }
 
+export function useProjectExplorer(workspace: Workspace, initial: FileId) {
+  const entries = project(workspace);
+  const [file, select] = useState(initial);
+  const [closed, setClosed] = useState<string[]>([]);
+  function open(id: FileId) {
+    select(id);
+    // A repair or a test run can select a file without a click in the tree.
+    const path = entries.find((entry) => entry.id === id)?.path;
+    setClosed((folders) =>
+      folders.filter((folder) => !path?.startsWith(folder + "/")),
+    );
+  }
+  return { entries, file, open, closed, setClosed };
+}
+
 export function ProjectView({
-  workspace: w,
+  entries,
   file,
   open,
-}: {
-  workspace: Workspace;
-  file: FileId;
-  open: (id: FileId) => void;
-}) {
-  const entries = project(w);
+  closed,
+  setClosed,
+}: ReturnType<typeof useProjectExplorer>) {
   const selected = entries.find((entry) => entry.id === file) ?? entries[0];
-  const [closed, setClosed] = useState<string[]>([]);
   function row(e: Entry) {
     return (
       <FileButton

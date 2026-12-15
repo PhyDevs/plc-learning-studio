@@ -1,3 +1,7 @@
+import { PathNavigation } from "./ui/pathNavigation";
+import { axopenLessons } from "./content/axopen/lessons";
+import { axopenOrientation } from "./content/axopen";
+import { AxOpenLab } from "./ui/axopen/AxOpenLab";
 import { unitLessons } from "./content/axunit/lessons";
 import { arena } from "./content/arena";
 import { Arena } from "./ui/arena/Arena";
@@ -6,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import {
   Cpu,
+  Network,
   LayoutDashboard,
   TerminalSquare,
   Bug,
@@ -20,6 +25,8 @@ import {
   PanelLeft,
   X,
 } from "lucide-react";
+import { LearningPath, NextStep } from "./ui/LearningPath";
+import { covered, recommend } from "./learning";
 import { useProgress } from "./store";
 import { labs, lessons } from "./content/labs";
 import { Controller } from "./ui/Controller";
@@ -29,10 +36,13 @@ import { RuntimeLab } from "./ui/runtime/RuntimeLab";
 import { AxLab } from "./ui/ax/AxLab";
 import { UnitLab } from "./ui/axunit/UnitLab";
 
-const icons = [Cpu, TerminalSquare, Bug, FlaskConical];
-const colors = ["#27d3ed", "#ad90ff", "#ffae62", "#43dca2"];
+const icons = [Cpu, TerminalSquare, Bug, FlaskConical, Network];
+const colors = ["#27d3ed", "#ad90ff", "#ffae62", "#43dca2", "#79aaff"];
 function App() {
-  const { light, completed, toggleTheme, sessionOnly } = useProgress();
+  const progress = useProgress();
+  const { light, toggleTheme, sessionOnly } = progress;
+  const [review, setReview] = useState<number>();
+  const [following, setFollowing] = useState(false);
   const [index, setIndex] = useState(-1);
   const [open, setOpen] = useState(false);
   const lesson = lessons[index];
@@ -40,14 +50,17 @@ function App() {
   const axLesson = axLessons.find((l) => l === lesson);
   const challenge = arena.find((c) => c === lesson);
   const unitLesson = unitLessons.find((l) => l === lesson);
-  const interactive = runtimeLesson ?? axLesson ?? challenge ?? unitLesson;
-  const navLabel = challenge
-    ? "Challenges"
-    : runtimeLesson
-      ? "Runtime lessons"
-      : unitLesson
-        ? "AxUnit lessons"
-        : "AX lessons";
+  const axopenLesson = axopenLessons.find((l) => l === lesson);
+  const interactive = lesson;
+  const navLabel = axopenLesson
+    ? "AXOpen lessons"
+    : challenge
+      ? "Challenges"
+      : runtimeLesson
+        ? "Runtime lessons"
+        : unitLesson
+          ? "AxUnit lessons"
+          : "AX lessons";
   const pickerChanged = useRef(false);
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -78,10 +91,17 @@ function App() {
     currentLesson.current?.scrollIntoView({ block: "nearest" });
   }, [interactive, open]);
   const lab = labs.find((l) => l.lessons.includes(lesson));
-  const count = lessons.filter((l) => completed.includes(l.id)).length;
+  const count = lessons.filter((l) => covered(progress, l.id)).length;
   const percent = Math.round((count / lessons.length) * 100);
-  const next = lessons.findIndex((l) => !completed.includes(l.id));
-  function go(i: number) {
+  const suggestion = recommend(progress);
+  const next = suggestion ? lessons.indexOf(suggestion.step.lesson) : -1;
+  const started = count > 0 || progress.practiced.length > 0;
+  function follow(i: number) {
+    go(i, undefined, true);
+  }
+  function go(i: number, preset?: number, onPath = false) {
+    setFollowing(onPath);
+    setReview(preset);
     pickerChanged.current =
       i !== index && !!document.activeElement?.matches(".lesson-picker select");
     setIndex(i);
@@ -151,7 +171,7 @@ function App() {
                 aria-current={interactive === l ? "step" : undefined}
                 onClick={() => go(lessons.indexOf(l))}
               >
-                {completed.includes(l.id) ? (
+                {covered(progress, l.id) ? (
                   <Check />
                 ) : (
                   <span>{String(i + 1).padStart(2, "0")}</span>
@@ -163,7 +183,7 @@ function App() {
         )}
         <div className="mt-auto p-3">
           <div className="flex justify-between font-medium">
-            Overall progress <b>{percent}%</b>
+            Path coverage <b>{percent}%</b>
           </div>
           <progress
             aria-label="Overall progress"
@@ -171,7 +191,9 @@ function App() {
             value={count}
           />
           <p>
-            {count} of {lessons.length} lessons complete
+            {count} of {lessons.length} read or demonstrated
+            <br />
+            Checks passed · {progress.demonstrated.length}
           </p>
         </div>
       </aside>
@@ -203,115 +225,138 @@ function App() {
             be lost on reload.
           </p>
         )}
-        <section
-          ref={section}
-          key={index}
-          className={interactive ? "lab-workspace" : undefined}
-        >
-          {!lesson ? (
-            <>
-              <h1>Dashboard</h1>
-              <div className="hero">
-                <Controller />
-                <div className="relative">
-                  <small>
-                    <span className="dot" />
-                    {next < 0
-                      ? "All lessons complete"
-                      : count
-                        ? "Continue learning"
-                        : "Start here"}
-                  </small>
-                  <h2>
-                    {
-                      labs.find((l) =>
-                        l.lessons.includes(lessons[Math.max(next, 0)]),
-                      )?.name
-                    }
-                  </h2>
-                  <p>{lessons[Math.max(next, 0)].title}</p>
-                  <button
-                    className="primary"
-                    onClick={() => go(Math.max(next, 0))}
-                  >
-                    {next < 0
-                      ? "Review lessons"
-                      : count
-                        ? "Continue lesson"
-                        : "Start lesson"}
-                    <ArrowRight />
-                  </button>
-                </div>
-              </div>
-              <h3>
-                Learning modules <span>04</span>
-              </h3>
-              <div className="grid gap-4 md:grid-cols-2">
-                {labs.map((l, i) => {
-                  const Icon = icons[i],
-                    n = l.lessons.filter((t) =>
-                      completed.includes(t.id),
-                    ).length;
-                  return (
+        <PathNavigation.Provider value={{ following, follow }}>
+          <section
+            ref={section}
+            key={axopenLesson ? "axopen" : index}
+            className={interactive ? "lab-workspace" : undefined}
+          >
+            {!lesson ? (
+              <>
+                <h1>Dashboard</h1>
+                <div className="hero">
+                  <Controller />
+                  <div className="relative">
+                    <small>
+                      <span className="dot" />
+                      {next < 0
+                        ? "All read or demonstrated"
+                        : started
+                          ? suggestion?.reason === "Practice next"
+                            ? "Practice next"
+                            : "Continue learning"
+                          : "Start here"}
+                    </small>
+                    <h2>
+                      {
+                        labs.find((l) =>
+                          l.lessons.includes(lessons[Math.max(next, 0)]),
+                        )?.name
+                      }
+                    </h2>
+                    <p>{lessons[Math.max(next, 0)].title}</p>
                     <button
-                      key={l.name}
-                      className="card"
-                      onClick={() => go(lessons.indexOf(l.lessons[0]))}
+                      className="primary"
+                      onClick={() => follow(Math.max(next, 0))}
                     >
-                      <div className="flex items-center gap-4">
-                        <i
-                          style={{
-                            color: colors[i],
-                            background: colors[i] + "19",
-                          }}
-                        >
-                          <Icon />
-                        </i>
-                        <div>
-                          <small>Module 0{i + 1}</small>
-                          <h4>{l.name}</h4>
-                        </div>
-                        <ArrowRight className="ml-auto" />
-                      </div>
-                      <p>{l.summary}</p>
-                      <div className="flex items-center gap-2 text-xs">
-                        <BookOpen />
-                        {n} / {l.lessons.length} complete
-                        <progress
-                          aria-label={l.name + " progress"}
-                          value={n}
-                          max={l.lessons.length}
-                        />
-                      </div>
+                      {next < 0
+                        ? "Review lessons"
+                        : started
+                          ? "Continue lesson"
+                          : "Start lesson"}
+                      <ArrowRight />
                     </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : challenge ? (
-            <Arena
-              challenge={challenge}
-              navigate={(offset) => go(index + offset)}
-            />
-          ) : axLesson ? (
-            <AxLab
-              lesson={axLesson}
-              navigate={(offset) => go(index + offset)}
-            />
-          ) : runtimeLesson ? (
-            <RuntimeLab
-              lesson={runtimeLesson}
-              navigate={(offset) => go(index + offset)}
-            />
-          ) : unitLesson ? (
-            <UnitLab
-              lesson={unitLesson}
-              navigate={(offset) =>
-                go(index + offset === lessons.length ? -1 : index + offset)
-              }
-            />
-          ) : null}
-        </section>
+                  </div>
+                </div>
+                <LearningPath go={follow} />
+                <h3>
+                  Learning modules{" "}
+                  <span>{String(labs.length).padStart(2, "0")}</span>
+                </h3>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {labs.map((l, i) => {
+                    const Icon = icons[i],
+                      n = l.lessons.filter((t) =>
+                        covered(progress, t.id),
+                      ).length;
+                    return (
+                      <button
+                        key={l.name}
+                        className={
+                          l.lessons[0] === axopenOrientation
+                            ? "card md:col-span-2"
+                            : "card"
+                        }
+                        onClick={() => go(lessons.indexOf(l.lessons[0]))}
+                      >
+                        <div className="flex items-center gap-4">
+                          <i
+                            style={{
+                              color: colors[i],
+                              background: colors[i] + "19",
+                            }}
+                          >
+                            <Icon />
+                          </i>
+                          <div>
+                            <small>Module 0{i + 1}</small>
+                            <h4>{l.name}</h4>
+                          </div>
+                          <ArrowRight className="ml-auto" />
+                        </div>
+                        <p>{l.summary}</p>
+                        <div className="flex items-center gap-2 text-xs">
+                          <BookOpen />
+                          {n} / {l.lessons.length} covered
+                          <progress
+                            aria-label={l.name + " progress"}
+                            value={n}
+                            max={l.lessons.length}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : challenge ? (
+              <Arena
+                challenge={challenge}
+                navigate={(offset) => go(index + offset)}
+              />
+            ) : axLesson ? (
+              <AxLab
+                lesson={axLesson}
+                navigate={(offset) => go(index + offset)}
+              />
+            ) : runtimeLesson ? (
+              <RuntimeLab
+                lesson={runtimeLesson}
+                navigate={(offset) => go(index + offset)}
+              />
+            ) : unitLesson ? (
+              <UnitLab
+                preset={review}
+                lesson={unitLesson}
+                navigate={(offset) => go(index + offset)}
+              />
+            ) : axopenLesson ? (
+              <AxOpenLab
+                review={(preset) =>
+                  go(
+                    lessons.findIndex((l) => l.id === "unit-axopen"),
+                    preset,
+                  )
+                }
+                lesson={axopenLesson}
+                navigate={(offset) =>
+                  go(index + offset === lessons.length ? -1 : index + offset)
+                }
+              />
+            ) : null}
+            {lesson && <NextStep lesson={lesson} />}
+          </section>
+        </PathNavigation.Provider>
       </main>
     </div>
   );

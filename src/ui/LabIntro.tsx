@@ -1,8 +1,10 @@
+import { usePathControls } from "./pathNavigation";
+import { Connections, ReadingButton } from "./LearningPath";
+import { covered } from "../learning";
 import { useState } from "react";
 import {
   ArrowRight,
   BookOpen,
-  Check,
   ChevronDown,
   ChevronLeft,
   CircleHelp,
@@ -30,9 +32,9 @@ export function LabIntro({
   last,
   navigate,
 }: Props) {
-  const { completed, toggle } = useProgress();
+  const progress = useProgress();
   const index = list.indexOf(lesson);
-  const done = completed.includes(lesson.id);
+  const path = usePathControls(lesson);
   const [explain, setExplain] = useState(false);
   return (
     <>
@@ -50,7 +52,7 @@ export function LabIntro({
               {list.map((l, i) => (
                 <option value={i} key={l.id}>
                   {i + 1}. {l.title}
-                  {completed.includes(l.id) ? " ✓" : ""}
+                  {covered(progress, l.id) ? " ✓" : ""}
                 </option>
               ))}
             </select>
@@ -58,29 +60,28 @@ export function LabIntro({
           <h1>{lesson.title}</h1>
         </div>
         <div className="lesson-actions">
-          <button
-            className="lab-button"
-            aria-pressed={done}
-            onClick={() => toggle(lesson.id)}
-          >
-            <Check />
-            {done ? "Completed · Undo" : "Mark complete"}
-          </button>
+          <ReadingButton id={lesson.id} />
           <button
             className="lab-button"
             aria-label="Previous lesson"
-            disabled={first && index === 0}
-            onClick={() => navigate(-1)}
+            disabled={path ? !path.previous : first && index === 0}
+            onClick={path?.previous ?? (() => navigate(-1))}
           >
             <ChevronLeft />
           </button>
-          <button className="lab-button next" onClick={() => navigate(1)}>
-            {last && index === list.length - 1 ? "Dashboard" : "Next lesson"}
+          <button
+            className="lab-button next"
+            title={path?.title}
+            onClick={path?.next ?? (() => navigate(1))}
+          >
+            {path?.label ??
+              (last && index === list.length - 1 ? "Dashboard" : "Next lesson")}
             <ArrowRight />
           </button>
         </div>
       </div>
       <p className="lesson-concept">{lesson.concept}</p>
+      <Connections lesson={lesson} navigate={navigate} />
       <div className="experiment">
         <div>
           <strong>
